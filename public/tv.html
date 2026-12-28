@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Videoke</title>
+<link rel="stylesheet" href="/tv.css">
+</head>
+<body>
+<div id="stage">
+  <div id="ytbox" class="player"><div id="yt"></div></div>
+  <video id="file" class="player" playsinline></video>
+
+  <section id="idle">
+    <div id="lantern"></div>
+    <div id="welcome">
+      <h1>Family<br>Videoke</h1>
+      <p id="idleText">Pick a song to start singing.</p>
+      <div id="join"><img id="bigqr" alt="QR code for the phone remote"><div><b>Scan to choose songs</b><span class="url"></span><span class="hint">Use the same Wi-Fi as this screen</span></div></div>
+    </div>
+  </section>
+
+  <section id="score">
+    <div id="bulbs"></div>
+    <p id="scoreWho"></p>
+    <div id="points">0</div>
+    <p id="scoreText"></p>
+  </section>
+
+  <div id="message"></div>
+  <div id="punch"><span>Song number</span><b></b><small>Press Enter to add</small></div>
+</div>
+
+<footer id="strip">
+  <div id="now"><span class="label">Now singing</span><b></b></div>
+  <div id="next"><span class="label">Up next</span><b></b></div>
+  <div id="clock"><span class="label">New Year in</span><b></b></div>
+  <div id="scan"><span class="url"></span><img id="smallqr" alt="QR code for the phone remote"></div>
+</footer>
+
+<section id="newyear">
+  <canvas id="sky"></canvas>
+  <div id="nyText"><p></p><div id="nyBig"></div></div>
+</section>
+
+<section id="gate"><button id="start">Start the videoke</button><p>Turns on the sound and fills the screen.</p></section>
+<script src="/tv.js"></script>
+</body>
+</html>

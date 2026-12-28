@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Videoke Songbook</title>
+<style>
+body { font:15px/1.4 system-ui, sans-serif; color:#111; background:#fff; max-width:900px; margin:0 auto; padding:24px 16px; }
+h1 { font-size:28px; margin:0 0 4px; }
+p { margin:0 0 16px; }
+button { font:inherit; min-height:44px; padding:0 16px; margin-bottom:20px; cursor:pointer; }
+#list { columns:2 300px; column-gap:36px; }
+.row { display:flex; gap:14px; padding:5px 0; border-bottom:1px solid #ccc; break-inside:avoid; }
+.row b { min-width:44px; font-variant-numeric:tabular-nums; }
+.row span { min-width:0; overflow-wrap:anywhere; }
+@media print { button { display:none; } body { padding:0; } }
+</style>
+</head>
+<body>
+<h1>Videoke Songbook</h1>
+<p>Type the number on the PC keyboard and press Enter, or enter it on your phone.</p>
+<button onclick="print()">Print</button>
+<div id="list"></div>
+<script>
+fetch('/api/library').then(r => r.json()).then(songs => {
+  const list = document.getElementById('list');
+  if (!songs.length) list.textContent = 'No songs yet. Save songs from the phone remote, or put video files in the songs folder.';
+  songs.sort((a, b) => a.title.localeCompare(b.title)).forEach(s => {
+    const row = document.createElement('div'), n = document.createElement('b'), t = document.createElement('span');
+    row.className = 'row'; n.textContent = s.code; t.textContent = s.title; row.append(n, t); list.append(row);
+  });
+});
+</script>
+</body>
+</html>

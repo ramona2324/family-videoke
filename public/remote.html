@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d2420">
+<title>Videoke Remote</title>
+<style>
+:root { --night:#0d2420; --deep:#07150f; --line:#2b4a42; --cream:#fff3d6; --gold:#ffc233; --red:#ff7a6e; }
+* { box-sizing:border-box; margin:0; }
+[hidden] { display:none !important; }
+body { background:var(--night); color:var(--cream); font:17px/1.35 system-ui, sans-serif; padding-bottom:40px; }
+button, input { font:inherit; color:inherit; }
+button { min-height:44px; padding:0 14px; border:1px solid var(--line); border-radius:8px; background:none; cursor:pointer; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+button.go { background:var(--gold); border-color:var(--gold); color:var(--deep); font-weight:600; }
+button.sure { background:var(--red); border-color:var(--red); color:var(--deep); }
+button:disabled { opacity:.55; }
+main, header, nav { max-width:640px; margin:0 auto; padding:0 16px; }
+header { padding-top:16px; padding-bottom:14px; }
+#label { color:var(--gold); font-size:15px; }
+#title { font-size:20px; font-weight:600; overflow-wrap:anywhere; }
+#controls { display:flex; gap:8px; margin-top:12px; }
+#controls button { flex:1; }
+nav { position:sticky; top:0; display:flex; background:var(--night); border-bottom:1px solid var(--line); z-index:1; }
+nav button { flex:1; border:0; border-bottom:3px solid transparent; border-radius:0; min-height:50px; padding:0 4px; }
+nav button[aria-selected=true] { border-color:var(--gold); font-weight:600; }
+main { padding-top:16px; }
+input { width:100%; min-height:48px; padding:0 14px; background:var(--deep); border:1px solid var(--line); border-radius:8px; }
+input::placeholder { color:#a9bbb0; }
+form { display:flex; gap:8px; } form input { min-width:0; }
+label { display:block; font-size:15px; margin-bottom:6px; }
+#who { margin-bottom:16px; }
+ul { list-style:none; padding:0; margin-top:8px; }
+li { display:flex; gap:12px; align-items:center; padding:12px 0; border-bottom:1px solid var(--line); }
+li img { width:88px; height:50px; object-fit:cover; border-radius:5px; flex:none; }
+li .t { flex:1; min-width:0; overflow-wrap:anywhere; }
+li small { display:block; color:#b9cabf; font-size:14px; }
+li .code { font-weight:600; color:var(--gold); font-variant-numeric:tabular-nums; min-width:44px; }
+li .btns { display:flex; flex-direction:column; gap:6px; flex:none; }
+.info { padding:20px 0; }
+a { color:var(--gold); }
+#toast { position:fixed; left:16px; right:16px; bottom:20px; max-width:608px; margin:0 auto; padding:14px 16px; background:var(--cream); color:var(--deep); border-radius:8px; }
+#toast:empty { display:none; }
+#tools { margin-top:28px; }
+#tools button { width:100%; margin-bottom:12px; }
+</style>
+</head>
+<body>
+<header>
+  <div id="label">Connecting…</div>
+  <div id="title"></div>
+  <div id="controls"><button id="pause">Pause</button><button id="restart">Restart</button><button id="skip">Skip</button></div>
+</header>
+<nav role="tablist">
+  <button role="tab" data-tab="find">Search</button>
+  <button role="tab" data-tab="book">Songbook</button>
+  <button role="tab" data-tab="line">Queue</button>
+</nav>
+<main>
+  <div id="who"><label for="name">Who’s singing?</label><input id="name" maxlength="24" autocomplete="off" placeholder="Your name"></div>
+  <section id="find">
+    <form id="search"><input id="q" type="search" aria-label="Song or artist" placeholder="Song or artist" enterkeyhint="search"><button class="go">Search</button></form>
+    <ul id="results"></ul>
+  </section>
+  <section id="book" hidden>
+    <input id="filter" type="search" aria-label="Song number or title" placeholder="Song number or title" autocomplete="off">
+    <ul id="songs"></ul>
+    <p class="info"><a href="/songbook">Open the printable songbook</a></p>
+  </section>
+  <section id="line" hidden>
+    <ul id="queue"></ul>
+    <div id="tools"><button id="preview">Preview the New Year countdown</button><small>Interrupts the big screen for about 35 seconds. The real one starts by itself at 11:59 PM on December 31.</small></div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<script src="/remote.js"></script>
+</body>
+</html>

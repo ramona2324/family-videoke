@@ -1,0 +1,5 @@
+data/
+songs/
+.idea/
+node_modules/
+.env

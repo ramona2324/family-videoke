@@ -1,0 +1,66 @@
+:root { --night:#0d2420; --deep:#07150f; --cream:#fff3d6; --red:#e8443a; --gold:#ffc233; --leaf:#35ad6b; --sea:#3a8fd9; }
+* { box-sizing:border-box; margin:0; }
+html, body { height:100%; overflow:hidden; background:var(--night); color:var(--cream);
+  font-family:Bahnschrift, "Roboto Condensed", "Arial Narrow", Roboto, sans-serif; }
+section, #stage, .player { position:absolute; left:0; top:0; width:100%; height:100%; }
+#stage { height:86%; }
+.player { display:none; background:#000; border:0; }
+#ytbox iframe { width:100%; height:100%; border:0; display:block; }
+.show { display:block !important; }
+section { display:none; }
+section.show { display:flex !important; align-items:center; justify-content:center; }
+
+#idle { background:var(--night); }
+#lantern { width:42vw; height:76vh; margin-right:4vw; }
+#lantern svg { width:100%; height:100%; overflow:visible; }
+#lantern .star { transform-origin:0 0; animation:sway 7s ease-in-out infinite alternate; }
+#lantern .lit { animation:glow 4s ease-in-out infinite; }
+@keyframes sway { from { transform:rotate(-5deg); } to { transform:rotate(5deg); } }
+@keyframes glow { 50% { opacity:.62; } }
+#welcome { width:42vw; }
+h1 { font-size:7.6vw; line-height:1; font-weight:700; }
+#idleText { font-size:2vw; margin:2.6vh 0 4vh; }
+#join { display:flex; align-items:center; }
+#join img { width:13vw; height:13vw; margin-right:1.8vw; border-radius:.5vw; }
+#join b, #join span { display:block; }
+#join b { font-size:2vw; }
+#join .url { font-size:1.7vw; color:var(--gold); margin:.6vh 0; }
+#join .hint { font-size:1.3vw; opacity:.8; }
+
+#strip { position:absolute; left:0; bottom:0; width:100%; height:14%; background:var(--deep); display:flex; align-items:center; padding:0 2vw; }
+#strip > div { min-width:0; padding-right:2.5vw; }
+#now { flex:3; } #next { flex:2; }
+#strip b { display:block; font-size:1.9vw; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.label { font-size:1.15vw; color:var(--gold); }
+#clock { display:none; } #clock b { font-variant-numeric:tabular-nums; }
+#strip #scan { display:flex; align-items:center; padding:0; }
+#scan .url { font-size:1.3vw; margin-right:1vw; }
+#scan img { height:11.5vh; width:11.5vh; border-radius:.3vw; }
+.idle #scan { visibility:hidden; }
+
+#score { background:var(--night); flex-direction:column; text-align:center; }
+#scoreWho { font-size:2.6vw; max-width:70vw; }
+#points { font-size:25vw; line-height:1; font-weight:700; color:var(--gold); font-variant-numeric:tabular-nums; }
+#scoreText { font-size:3.4vw; font-weight:600; min-height:1.3em; }
+#bulbs i { position:absolute; width:1.5vw; height:1.5vw; margin:-.75vw; border-radius:50%; animation:chase 1s steps(1) infinite; }
+@keyframes chase { 0% { opacity:1; } 50% { opacity:.22; } }
+
+#message { display:none; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); max-width:70vw;
+  background:var(--cream); color:var(--deep); font-size:2.2vw; padding:3vh 3vw; border-radius:.8vw; text-align:center; }
+#punch { display:none; position:absolute; right:2vw; top:4vh; background:var(--deep); padding:2vh 2vw; border-radius:.8vw; text-align:right; }
+#punch span, #punch small { display:block; font-size:1.3vw; }
+#punch b { font-size:6vw; line-height:1.1; color:var(--gold); font-variant-numeric:tabular-nums; }
+
+#newyear { background:var(--deep); }
+#sky { position:absolute; left:0; top:0; width:100%; height:100%; }
+#nyText { position:relative; text-align:center; }
+#nyText p { font-size:4.5vw; font-weight:600; }
+#nyBig { font-size:30vw; line-height:1; font-weight:700; color:var(--gold); font-variant-numeric:tabular-nums; }
+
+#gate { display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--night); }
+#gate.off { display:none; }
+#gate button { font:inherit; font-size:3.4vw; font-weight:700; color:var(--deep); background:var(--gold); border:0; border-radius:1vw; padding:3vh 4vw; cursor:pointer; }
+#gate button:hover { background:var(--cream); }
+#gate button:focus-visible { outline:.4vw solid var(--cream); outline-offset:.5vw; }
+#gate p { font-size:1.6vw; margin-top:3vh; }
+@media (prefers-reduced-motion:reduce) { #lantern .star, #lantern .lit, #bulbs i { animation:none; } }
