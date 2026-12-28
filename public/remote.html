@@ -21,6 +21,7 @@ header { padding-top:16px; padding-bottom:14px; }
 #house { font-size:15px; margin-bottom:8px; } #house:empty { display:none; }
 #label { color:var(--gold); font-size:15px; }
 #title { font-size:20px; font-weight:600; overflow-wrap:anywhere; }
+#noScreen { margin-top:10px; padding:10px 12px; border:1px solid var(--gold); border-radius:8px; font-size:15px; }
 #controls { display:flex; gap:8px; margin-top:12px; }
 #controls button { flex:1; }
 nav { position:sticky; top:0; display:flex; background:var(--night); border-bottom:1px solid var(--line); z-index:1; }
@@ -52,6 +53,7 @@ a { color:var(--gold); }
   <div id="house"></div>
   <div id="label">Connecting…</div>
   <div id="title"></div>
+  <p id="noScreen" hidden>No big screen is on. Open the videoke on the TV and press <b>Start the videoke</b>.</p>
   <div id="controls"><button id="pause">Pause</button><button id="restart">Restart</button><button id="skip">Skip</button></div>
 </header>
 <nav role="tablist">
@@ -72,10 +74,11 @@ a { color:var(--gold); }
   </section>
   <section id="line" hidden>
     <ul id="queue"></ul>
-    <div id="tools"><button id="preview">Preview the New Year countdown</button><small>Interrupts the big screen for about 35 seconds. The real one starts by itself at 11:59 PM on December 31.</small></div>
+    <div id="tools"><button id="preview">Preview the New Year countdown</button><small>Plays on the big screen for 35 seconds, then the singing continues. The real one starts by itself at 11:59 PM on December 31.</small></div>
   </section>
 </main>
 <div id="toast" role="status"></div>
+<script src="/shared.js"></script>
 <script src="/remote.js"></script>
 </body>
 </html>

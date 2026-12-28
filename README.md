@@ -29,7 +29,7 @@ It needs a Windows PC with [Node.js](https://nodejs.org) (LTS version). There is
 - **Songbook:** tap Save on a search result to give it a number. Open `/songbook` to print the list.
 
 ## New Year
-The countdown takes over the big screen at 11:59 PM on December 31, using this PC's clock. A song in progress pauses and carries on afterwards. Preview it from the Queue tab on a phone.
+The countdown takes over the big screen at 11:59 PM on December 31, using this PC's clock. A song in progress pauses and carries on afterwards. To preview it, use the button on the big screen, or the Queue tab on a phone while a big screen is on. Press Esc to stop.
 
 ## If something goes wrong
 - **Phones can't open the page:** check they're on the same Wi-Fi, not mobile data or a guest network. Then run **Allow Phones.bat** again.
@@ -43,8 +43,9 @@ For relatives without a PC. Each house gets its own code, queue, songbook and sc
 
 This version isn't hosted anywhere yet. To try it on one PC, run `npm start` and open `http://localhost:7464`.
 
-1. On the screen everyone will watch, open the link and choose **Set up this screen**.
-2. On a phone, scan the QR code or type the house code.
+1. On the screen everyone will watch, open the link and choose **Set up a new house**. Then choose **Big screen** and press **Start the videoke**.
+2. On a phone, scan the QR code. Or open the link, choose **Join a house** and type the house code.
+3. Next time, the house is listed under **Your houses** on the same device.
 
 Anyone who has a house code can control that house, so share it only with people singing there. The New Year countdown follows the time zone of each big screen.
 

@@ -171,8 +171,9 @@ async function roomRequest(req, res, room, p, url) {
     return json(res, 200, room.act(await readJson(req)));
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'Not allowed' });
-  if (p === '/api/events') return room.connect(res) || json(res, 503, { error: 'Too many screens are connected.' });
+  if (p === '/api/events') return room.connect(res, url.searchParams.has('screen')) || json(res, 503, { error: 'Too many screens are connected.' });
   if (p === '/api/library') return json(res, 200, room.library());
+  if (p === '/api/house') return json(res, 200, { name: room.store.name, bigScreens: room.bigScreens.size });
   if (p === '/api/search') {
     const q = text(url.searchParams.get('q'), 100);
     if (!q) return json(res, 200, []);

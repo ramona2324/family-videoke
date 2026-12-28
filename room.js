@@ -27,7 +27,8 @@ class Room {
     this.timer = null;
     this.previewTimer = null;
     this.available = new Set();
-    this.screens = new Set();
+    this.screens = new Set();    // every connected page
+    this.bigScreens = new Set(); // the ones showing lyrics, after Start is pressed
     this.load();
     this.scan();
     if (this.store.queue.length) this.next();
@@ -72,20 +73,25 @@ class Room {
 
   // ---------- live updates ----------
   snapshot() {
-    return JSON.stringify({ ...this.state, queue: this.store.queue, house: this.store.name, code: this.code, now: Date.now(), ...this.extra() });
+    return JSON.stringify({ ...this.state, queue: this.store.queue, house: this.store.name, code: this.code, bigScreens: this.bigScreens.size, now: Date.now(), ...this.extra() });
   }
   broadcast() {
     const s = 'data: ' + this.snapshot() + '\n\n';
     for (const res of this.screens) res.write(s);
   }
   ping() { for (const res of this.screens) res.write(': hi\n\n'); }
-  connect(res) {
+  connect(res, big) {
     if (this.screens.size >= MAX_SCREENS) return false;
     // X-Accel-Buffering stops online hosts from holding updates back
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
-    res.write('retry: 1500\ndata: ' + this.snapshot() + '\n\n');
     this.screens.add(res);
-    res.on('close', () => this.screens.delete(res));
+    if (big) this.bigScreens.add(res);
+    res.on('close', () => {
+      this.screens.delete(res);
+      if (this.bigScreens.delete(res)) this.broadcast();
+    });
+    res.write('retry: 1500\n');
+    if (big) this.broadcast(); else res.write('data: ' + this.snapshot() + '\n\n');
     return true;
   }
 
@@ -156,10 +162,12 @@ const actions = {
     return { code: s.code };
   },
   unsave(a) { this.store.songs = this.store.songs.filter(s => !(s.type === 'yt' && s.code === a.code)); this.save(); },
-  preview() {
+  preview(a) { // 15 seconds of countdown, then 20 of fireworks
     clearTimeout(this.previewTimer);
+    if (a.stop) { this.state.preview = null; return; }
+    if (!this.bigScreens.size) fail('No big screen is on. Open the big screen and press Start the videoke, then try again.');
     this.state.preview = Date.now() + 15000;
-    this.previewTimer = setTimeout(() => { this.state.preview = null; this.broadcast(); }, 40000);
+    this.previewTimer = setTimeout(() => { this.state.preview = null; this.broadcast(); }, 35000);
   },
 };
 

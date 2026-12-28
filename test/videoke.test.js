@@ -53,7 +53,6 @@ test('houses do not affect each other', async () => {
   await post(B + '/api/action', { type: 'remove', qid: a.queue[0].qid });
   await post(B + '/api/action', { type: 'pause' });
   await post(B + '/api/action', { type: 'skip' });
-  await post(B + '/api/action', { type: 'preview' });
   await post(B + '/api/action', { type: 'save', id: 'bbbbbbbbbbb', title: 'Saved in B' });
   const a2 = await state(A);
   assert.deepEqual([a2.current.title, a2.queue.length, a2.paused, a2.preview], ['One', 1, false, null]);
@@ -97,6 +96,22 @@ test('houses survive a restart, and the house limit holds', async () => {
   assert.equal(a.house, 'Lola'); assert.equal(a.current.title, 'Two');
   assert.equal((await (await fetch(B + '/api/library')).json())[0].title, 'Saved in B');
   assert.ok(await house('3')); assert.ok(await house('4')); assert.equal(await house('5'), undefined);
+});
+
+test('the countdown preview needs a big screen, and says so', async () => {
+  const preview = extra => post(B + '/api/action', { type: 'preview', ...extra });
+  const none = await preview();
+  assert.equal(none.status, 400); assert.match((await none.json()).error, /No big screen/);
+  const c = new AbortController(), r = await fetch(B + '/api/events?screen=1', { signal: c.signal });
+  await r.body.getReader().read();
+  assert.deepEqual(await (await fetch(B + '/api/house')).json(), { name: 'Tito', bigScreens: 1 });
+  assert.equal((await preview()).status, 200);
+  assert.ok((await state(B)).preview > Date.now()); assert.equal((await state(A)).preview, null);
+  await preview({ stop: true });
+  assert.equal((await state(B)).preview, null);
+  c.abort();
+  for (let i = 0; i < 40 && (await state(B)).bigScreens; i++) await new Promise(ok => setTimeout(ok, 50));
+  assert.equal((await state(B)).bigScreens, 0);
 });
 
 test('the home version still works without a code', async () => {

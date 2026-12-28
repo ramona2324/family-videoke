@@ -29,6 +29,10 @@ h1 { font-size:7.6vw; line-height:1; font-weight:700; }
 #join .url { font-size:1.7vw; color:var(--gold); margin:.6vh 0; }
 #join .hint { font-size:1.3vw; opacity:.8; }
 
+#tryCountdown { font:inherit; font-size:1.5vw; color:inherit; background:none; border:1px solid #4d6f65; border-radius:.5vw; padding:1.2vh 1.2vw; margin-top:3.5vh; cursor:pointer; }
+#tryCountdown:hover { border-color:var(--gold); }
+#tryCountdown:focus-visible { outline:.3vw solid var(--gold); outline-offset:.3vw; }
+
 #strip { position:absolute; left:0; bottom:0; width:100%; height:14%; background:var(--deep); display:flex; align-items:center; padding:0 2vw; }
 #strip > div, #scan { min-width:0; padding-right:2.5vw; }
 #now { flex:3; } #next { flex:2; }
@@ -71,12 +75,14 @@ h1 { font-size:7.6vw; line-height:1; font-weight:700; }
 /* tablets */
 @media (max-width:1100px) {
   .label, #scan .url { font-size:14px; } #strip b { font-size:19px; }
-  #join b { font-size:20px; } #join .url { font-size:16px; overflow-wrap:anywhere; } #join .hint { font-size:14px; } #idleText { font-size:20px; }
+  #join b { font-size:20px; } #join .url { font-size:16px; overflow-wrap:anywhere; } #join .hint { font-size:14px; } #idleText { font-size:20px; } #tryCountdown { font-size:16px; }
 }
 /* phones held sideways */
 @media (max-height:480px) and (orientation:landscape) {
   #stage { height:80%; } #strip { height:20%; }
-  h1 { font-size:5.4vw; } #house { margin-top:1vh; } #idleText { font-size:16px; margin:1vh 0 2.5vh; }
+  #tryCountdown { font-size:14px; padding:6px 12px; margin-top:1.6vh; }
+  #join img { width:10vw; height:10vw; }
+  h1 { font-size:5vw; line-height:.95; } #house { margin-top:1vh; } #idleText { font-size:16px; margin:1vh 0 2.5vh; }
   #strip b { font-size:16px; } #scan img { height:16vh; width:16vh; }
   .label, #scan .url { font-size:12px; }
 }
@@ -89,7 +95,8 @@ h1 { font-size:7.6vw; line-height:1; font-weight:700; }
   #scan .url, .idle #scan { display:none; }
   #scan img { width:9vh; height:9vh; }
   section.show { flex-direction:column; }
-  #lantern { width:80vw; height:36vh; margin:0 0 3vh; }
+  #lantern { width:80vw; height:30vh; margin:0 0 2.5vh; }
+  #tryCountdown { font-size:17px; padding:11px 16px; border-radius:8px; margin-top:2.5vh; }
   #welcome { width:88vw; } h1 { font-size:15vw; } #house { font-size:6vw; } #idleText { margin:1.5vh 0 2.5vh; }
   #join img { width:28vw; height:28vw; margin-right:4vw; } #join > div { min-width:0; }
   #scoreWho { font-size:5vw; max-width:84vw; } #points { font-size:46vw; } #scoreText { font-size:7vw; max-width:84vw; }

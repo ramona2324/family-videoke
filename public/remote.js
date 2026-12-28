@@ -105,6 +105,8 @@ function draw() {
   $('label').textContent = s.phase === 'score' ? `Score: ${s.score}` : s.paused ? 'Paused' : c ? (c.singer ? 'Now singing: ' + c.singer : 'Now singing') : 'Nobody is singing';
   $('title').textContent = c ? c.title : 'Add a song to start';
   $('controls').hidden = !c;
+  $('noScreen').hidden = s.bigScreens > 0;
+  $('preview').textContent = s.preview ? 'Stop the countdown preview' : 'Preview the New Year countdown';
   $('pause').textContent = s.paused ? 'Play' : 'Pause';
   $('pause').disabled = $('restart').disabled = s.phase !== 'playing';
   document.querySelector('[data-tab=line]').textContent = s.queue.length ? `Queue (${s.queue.length})` : 'Queue';
@@ -123,13 +125,15 @@ function draw() {
 $('pause').onclick = () => send({ type: 'pause' });
 $('restart').onclick = () => send({ type: 'restart' });
 twoTap($('skip'), 'Skip', () => s.current && send({ type: 'skip', qid: s.current.qid }));
-$('preview').onclick = () => send({ type: 'preview' });
+$('preview').onclick = async () => {
+  const stop = !!s.preview;
+  if (await send({ type: 'preview', stop })) toast(stop ? 'Countdown stopped.' : 'Look at the big screen!');
+};
 
 const es = new EventSource(BASE + '/api/events');
-es.onmessage = e => { s = JSON.parse(e.data); draw(); };
+es.onmessage = e => { s = JSON.parse(e.data); if (BASE) rememberHouse(s.code, s.house); draw(); };
 es.onerror = () => { $('label').textContent = es.readyState === 2 ? 'Connection lost. Reload the page.' : 'Reconnecting…'; };
 if (BASE) {
   document.querySelector('#book a').href = BASE + '/songbook';
-  try { localStorage.setItem('house', BASE.slice(3).toUpperCase()); } catch (e) {}
 }
 tab('find');

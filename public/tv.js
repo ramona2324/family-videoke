@@ -24,30 +24,8 @@
   function message(t) { $('message').textContent = t || ''; show('message', !!t); }
 
   // ---------- drawing ----------
-  (function lantern() {
-    var out = '', facets = '', dots = '', pt = function (r, deg) {
-      var a = (deg - 90) * Math.PI / 180; return (r * Math.cos(a)).toFixed(1) + ',' + (r * Math.sin(a)).toFixed(1);
-    };
-    for (var i = 0; i < 5; i++) {
-      var d = i * 72, c = COLORS[i % 4];
-      if (i === 4) c = '#f07f2e';
-      facets += '<path fill="' + c + '" d="M0,0L' + pt(74, d - 36) + 'L' + pt(180, d) + 'Z"/>' +
-        '<path fill="' + c + '" opacity=".68" d="M0,0L' + pt(180, d) + 'L' + pt(74, d + 36) + 'Z"/>' +
-        '<path fill="none" stroke="#fff3d6" stroke-width="3" stroke-linejoin="round" d="M' + pt(74, d - 36) + 'L' + pt(180, d) + 'L' + pt(74, d + 36) + 'M0,0L' + pt(180, d) + 'M0,0L' + pt(74, d + 36) + '"/>';
-    }
-    for (var k = 0; k < 30; k++) {
-      var p = pt(200, k * 12).split(',');
-      dots += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="6" fill="' + COLORS[k % 5] + '"/>';
-    }
-    var tail = function (x, turn, a, b) {
-      var t = '<g transform="translate(' + x + ',150) rotate(' + turn + ')">';
-      for (var j = -3; j <= 3; j++) t += '<path stroke="' + (j % 2 ? a : b) + '" stroke-width="5" stroke-linecap="round" d="M0,0L' + j * 9 + ',' + (96 - Math.abs(j) * 6) + '"/>';
-      return t + '<circle r="11" fill="#fff3d6"/></g>';
-    };
-    out = '<svg viewBox="-230 -230 460 500" aria-hidden="true"><g class="star">' + tail(-106, 14, '#e8443a', '#ffc233') + tail(106, -14, '#35ad6b', '#ffc233') +
-      '<circle r="200" fill="none" stroke="#fff3d6" stroke-width="3"/><g class="lit">' + facets + '</g>' + dots + '<circle r="20" fill="#fff3d6"/></g></svg>';
-    $('lantern').innerHTML = out;
-
+  $('lantern').innerHTML = window.lanternSvg();
+  (function bulbs() {
     var b = '', n = 0, bulb = function (x, y) {
       b += '<i style="left:' + x + '%;top:' + y + '%;background:' + COLORS[n % 5] + ';animation-delay:' + (n % 2 ? '-.5s' : '0s') + '"></i>'; n++;
     };
@@ -223,8 +201,10 @@
   function two(n) { return (n < 10 ? '0' : '') + n; }
   function tick() {
     if (!s) return;
-    var now = Date.now() + clockGap, left = (s.preview || s.newYear) - now, real = s.newYear - now;
-    var secs = Math.ceil(left / 1000), on = started && left < 60000 && left > (s.preview ? -20000 : -60000);
+    var now = Date.now() + clockGap, real = s.newYear - now;
+    var preview = s.preview && !(real < 60000 && real > -60000); // the real one always wins
+    var left = preview ? s.preview - now : real;
+    var secs = Math.ceil(left / 1000), on = started && left < 60000 && left > (preview ? -20000 : -60000);
     $('clock').style.display = real > 0 && real < 86400000 ? 'block' : 'none';
     var r = Math.max(0, Math.ceil(real / 1000));
     put('#clock b', Math.floor(r / 3600) + ':' + two(Math.floor(r / 60) % 60) + ':' + two(r % 60));
@@ -260,6 +240,7 @@
     }
     else if (e.key === ' ') { e.preventDefault(); send({ type: 'pause' }); }
     else if (e.key === 'n' || e.key === 'N') { if (s.current) send({ type: 'skip', qid: s.current.qid }); }
+    else if (e.key === 'Escape' && s.preview) send({ type: 'preview', stop: true });
     else if (e.key === 'f' || e.key === 'F') fullscreen(true);
   });
   // Clicking the YouTube player takes the keyboard with it, so take it back afterwards.
@@ -282,11 +263,16 @@
     var A = window.AudioContext || window.webkitAudioContext;
     if (A && !audio) audio = new A();
     if (audio && audio.resume) audio.resume();
-    fullscreen(); stayAwake(); loadYouTube(); render(); $('start').blur();
+    listen(); fullscreen(); stayAwake(); loadYouTube(); render(); $('start').blur();
   };
+  $('tryCountdown').onclick = function () { this.blur(); send({ type: 'preview' }); };
   $('start').focus();
 
-  var es = new EventSource(BASE + '/api/events');
+  // After Start, reconnect as a big screen so phones know one is on.
+  var es;
+  function listen() {
+  if (es) es.close();
+  es = new EventSource(BASE + '/api/events' + (started ? '?screen=1' : ''));
   es.onmessage = function (e) {
     s = JSON.parse(e.data); clockGap = s.now - Date.now();
     if (!s.newYear) { // online, midnight follows this screen's own time zone
@@ -294,8 +280,10 @@
       s.year = d.getFullYear() + (d.getMonth() === 0 ? 0 : 1);
       s.newYear = new Date(s.year, 0, 1).getTime();
     }
+    if (BASE && window.rememberHouse) window.rememberHouse(s.code, s.house);
     render();
   };
   es.onerror = function () { if (es.readyState === 2) message('This screen lost its connection. Reload the page to continue.'); };
-  if (BASE) try { localStorage.setItem('house', BASE.slice(3).toUpperCase()); } catch (e) {}
+  }
+  listen();
 })();
