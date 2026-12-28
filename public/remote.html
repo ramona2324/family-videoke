@@ -18,6 +18,7 @@ button.sure { background:var(--red); border-color:var(--red); color:var(--deep);
 button:disabled { opacity:.55; }
 main, header, nav { max-width:640px; margin:0 auto; padding:0 16px; }
 header { padding-top:16px; padding-bottom:14px; }
+#house { font-size:15px; margin-bottom:8px; } #house:empty { display:none; }
 #label { color:var(--gold); font-size:15px; }
 #title { font-size:20px; font-weight:600; overflow-wrap:anywhere; }
 #controls { display:flex; gap:8px; margin-top:12px; }
@@ -48,6 +49,7 @@ a { color:var(--gold); }
 </head>
 <body>
 <header>
+  <div id="house"></div>
   <div id="label">Connecting…</div>
   <div id="title"></div>
   <div id="controls"><button id="pause">Pause</button><button id="restart">Restart</button><button id="skip">Skip</button></div>

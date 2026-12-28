@@ -37,3 +37,29 @@ The countdown takes over the big screen at 11:59 PM on December 31, using this P
 - **Ads:** YouTube may show ads. Use the mouse to skip them.
 
 The score is random and just for fun.
+
+## Online version: a room for each house
+For relatives without a PC. Each house gets its own code, queue, songbook and scores. They need a screen (smart TV, tablet or phone) and another phone to choose songs. It plays YouTube songs only.
+
+This version isn't hosted anywhere yet. To try it on one PC, run `npm start` and open `http://localhost:7464`.
+
+1. On the screen everyone will watch, open the link and choose **Set up this screen**.
+2. On a phone, scan the QR code or type the house code.
+
+Anyone who has a house code can control that house, so share it only with people singing there. The New Year countdown follows the time zone of each big screen.
+
+Settings for the host (environment variables):
+
+| Name | What it does |
+|---|---|
+| `FAMILY_CODE` | Word needed to set up a new house. Always set this online. |
+| `YOUTUBE_API_KEY` | Google key for YouTube's official search, 100 searches a day by default, shared by all houses. |
+| `HOUSE_SEARCHES` | New searches each house can make in a day. Default 40. |
+| `MAX_HOUSES` | Default 100. |
+| `PUBLIC_URL` | The site's address, only if the QR code shows the wrong one. |
+| `DATA_DIR` | Where houses and songbooks are saved. The host must keep this folder after a restart, or every house is lost. |
+
+Never put the real family code or Google key in this repo.
+
+## For developers
+`npm test` checks both versions. It needs no internet or key.

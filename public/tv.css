@@ -19,6 +19,8 @@ section.show { display:flex !important; align-items:center; justify-content:cent
 @keyframes glow { 50% { opacity:.62; } }
 #welcome { width:42vw; }
 h1 { font-size:7.6vw; line-height:1; font-weight:700; }
+#house { font-size:2.8vw; font-weight:600; color:var(--gold); margin-top:1.5vh; overflow-wrap:anywhere; }
+#house:empty { display:none; }
 #idleText { font-size:2vw; margin:2.6vh 0 4vh; }
 #join { display:flex; align-items:center; }
 #join img { width:13vw; height:13vw; margin-right:1.8vw; border-radius:.5vw; }
@@ -28,13 +30,14 @@ h1 { font-size:7.6vw; line-height:1; font-weight:700; }
 #join .hint { font-size:1.3vw; opacity:.8; }
 
 #strip { position:absolute; left:0; bottom:0; width:100%; height:14%; background:var(--deep); display:flex; align-items:center; padding:0 2vw; }
-#strip > div { min-width:0; padding-right:2.5vw; }
+#strip > div, #scan { min-width:0; padding-right:2.5vw; }
 #now { flex:3; } #next { flex:2; }
 #strip b { display:block; font-size:1.9vw; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .label { font-size:1.15vw; color:var(--gold); }
 #clock { display:none; } #clock b { font-variant-numeric:tabular-nums; }
 #strip #scan { display:flex; align-items:center; padding:0; }
 #scan .url { font-size:1.3vw; margin-right:1vw; }
+#scan { color:inherit; text-decoration:none; flex:none; }
 #scan img { height:11.5vh; width:11.5vh; border-radius:.3vw; }
 .idle #scan { visibility:hidden; }
 
@@ -64,3 +67,35 @@ h1 { font-size:7.6vw; line-height:1; font-weight:700; }
 #gate button:focus-visible { outline:.4vw solid var(--cream); outline-offset:.5vw; }
 #gate p { font-size:1.6vw; margin-top:3vh; }
 @media (prefers-reduced-motion:reduce) { #lantern .star, #lantern .lit, #bulbs i { animation:none; } }
+
+/* tablets */
+@media (max-width:1100px) {
+  .label, #scan .url { font-size:14px; } #strip b { font-size:19px; }
+  #join b { font-size:20px; } #join .url { font-size:16px; overflow-wrap:anywhere; } #join .hint { font-size:14px; } #idleText { font-size:20px; }
+}
+/* phones held sideways */
+@media (max-height:480px) and (orientation:landscape) {
+  #stage { height:80%; } #strip { height:20%; }
+  h1 { font-size:5.4vw; } #house { margin-top:1vh; } #idleText { font-size:16px; margin:1vh 0 2.5vh; }
+  #strip b { font-size:16px; } #scan img { height:16vh; width:16vh; }
+  .label, #scan .url { font-size:12px; }
+}
+/* phones and tablets held upright */
+@media (orientation:portrait) {
+  #stage { height:80%; }
+  #strip { height:20%; flex-wrap:wrap; align-content:center; padding:0 5vw; }
+  #strip > div { padding-right:4vw; }
+  #now { flex:1 1 100%; margin-bottom:1.2vh; } #next { flex:1; }
+  #scan .url, .idle #scan { display:none; }
+  #scan img { width:9vh; height:9vh; }
+  section.show { flex-direction:column; }
+  #lantern { width:80vw; height:36vh; margin:0 0 3vh; }
+  #welcome { width:88vw; } h1 { font-size:15vw; } #house { font-size:6vw; } #idleText { margin:1.5vh 0 2.5vh; }
+  #join img { width:28vw; height:28vw; margin-right:4vw; } #join > div { min-width:0; }
+  #scoreWho { font-size:5vw; max-width:84vw; } #points { font-size:46vw; } #scoreText { font-size:7vw; max-width:84vw; }
+  #bulbs i { width:3vw; height:3vw; margin:-1.5vw; }
+  #message { font-size:5vw; width:84vw; max-width:none; }
+  #nyText p { font-size:8vw; } #nyBig { font-size:44vw; }
+  #gate button { font-size:7vw; border-radius:12px; } #gate p { font-size:17px; }
+}
+@media (max-width:900px) and (orientation:landscape) { #gate button { font-size:26px; } #gate p { font-size:16px; } }

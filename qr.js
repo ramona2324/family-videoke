@@ -1,6 +1,10 @@
-// Minimal QR encoder: version 3, error level L, mask 0, byte mode (up to 53 characters).
-// Enough for a home-network address, with nothing to install.
-const SIZE = 29, DATA = 55, EC = 15;
+// Minimal QR encoder: versions 3 to 5, error level L, mask 0, byte mode (up to 106 characters).
+// Enough for a web address, with nothing to install.
+const VERSIONS = [
+  { SIZE: 29, DATA: 55, EC: 15 },
+  { SIZE: 33, DATA: 80, EC: 20 },
+  { SIZE: 37, DATA: 108, EC: 26 },
+];
 
 const EXP = [], LOG = [];
 for (let i = 0, x = 1; i < 255; i++) {
@@ -9,7 +13,7 @@ for (let i = 0, x = 1; i < 255; i++) {
 }
 const mul = (a, b) => (a && b ? EXP[(LOG[a] + LOG[b]) % 255] : 0);
 
-function errorBytes(data) {
+function errorBytes(data, EC) {
   let gen = [1];
   for (let i = 0; i < EC; i++) {
     const next = new Array(gen.length + 1).fill(0);
@@ -26,12 +30,14 @@ function errorBytes(data) {
 
 function matrix(text) {
   const bytes = [...Buffer.from(text, 'utf8')];
-  if (bytes.length > 53) throw new Error('Address is too long for the QR code');
+  const version = VERSIONS.find(v => bytes.length <= v.DATA - 2);
+  if (!version) throw new Error('Address is too long for the QR code');
+  const { SIZE, DATA, EC } = version, align = SIZE - 7;
   let bits = '0100' + bytes.length.toString(2).padStart(8, '0') +
     bytes.map(b => b.toString(2).padStart(8, '0')).join('') + '0000';
   const data = bits.match(/.{8}/g).map(b => parseInt(b, 2));
   for (let p = 0xec; data.length < DATA; p ^= 0xec ^ 0x11) data.push(p);
-  bits = data.concat(errorBytes(data)).map(b => b.toString(2).padStart(8, '0')).join('');
+  bits = data.concat(errorBytes(data, EC)).map(b => b.toString(2).padStart(8, '0')).join('');
 
   const m = Array.from({ length: SIZE }, () => new Array(SIZE).fill(null));
   const finder = (r0, c0) => {
@@ -43,7 +49,7 @@ function matrix(text) {
   };
   finder(0, 0); finder(0, SIZE - 7); finder(SIZE - 7, 0);
   for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++)
-    m[22 + r][22 + c] = Math.max(Math.abs(r), Math.abs(c)) !== 1 ? 1 : 0;
+    m[align + r][align + c] = Math.max(Math.abs(r), Math.abs(c)) !== 1 ? 1 : 0;
   for (let i = 8; i < SIZE - 8; i++) m[6][i] = m[i][6] = i % 2 ? 0 : 1;
 
   const fmt = '111011111000100'; // level L, mask 0
@@ -72,7 +78,8 @@ function matrix(text) {
 
 exports.svg = text => {
   let d = '';
-  matrix(text).forEach((row, r) => row.forEach((v, c) => { if (v) d += `M${c + 4} ${r + 4}h1v1h-1z`; }));
-  const n = SIZE + 8;
+  const m = matrix(text);
+  m.forEach((row, r) => row.forEach((v, c) => { if (v) d += `M${c + 4} ${r + 4}h1v1h-1z`; }));
+  const n = m.length + 8;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${n}v${n}H0z"/><path d="${d}"/></svg>`;
 };

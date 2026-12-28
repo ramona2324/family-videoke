@@ -22,9 +22,10 @@ button { font:inherit; min-height:44px; padding:0 16px; margin-bottom:20px; curs
 <button onclick="print()">Print</button>
 <div id="list"></div>
 <script>
-fetch('/api/library').then(r => r.json()).then(songs => {
+const BASE = (/^\/r\/[^/]+/.exec(location.pathname) || [''])[0];
+fetch(BASE + '/api/library').then(r => r.json()).then(songs => {
   const list = document.getElementById('list');
-  if (!songs.length) list.textContent = 'No songs yet. Save songs from the phone remote, or put video files in the songs folder.';
+  if (!songs.length) list.textContent = 'No songs yet. Save songs from the phone remote' + (BASE ? '.' : ', or put video files in the songs folder.');
   songs.sort((a, b) => a.title.localeCompare(b.title)).forEach(s => {
     const row = document.createElement('div'), n = document.createElement('b'), t = document.createElement('span');
     row.className = 'row'; n.textContent = s.code; t.textContent = s.title; row.append(n, t); list.append(row);

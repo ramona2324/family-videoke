@@ -1,43 +1,41 @@
-// Family videoke server. Run with: node server.js   (no install step needed)
+// Family videoke server (no install step needed).
+//   node server.js            home version: one house, on this PC's Wi-Fi
+//   node server.js --online   online version: a separate room for each house
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const dgram = require('dgram');
+const crypto = require('crypto');
 const { spawn } = require('child_process');
 const qr = require('./qr');
+const { Room, text, fail } = require('./room');
+const youtube = require('./search');
 
+const ONLINE = process.argv.includes('--online');
 const PORT = Number(process.env.PORT) || 7464; // S-I-N-G on a phone keypad
 const PUBLIC = path.join(__dirname, 'public');
-const SONGS = process.env.SONGS_DIR || path.join(__dirname, 'songs');
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
-const STORE = path.join(DATA, 'videoke.json');
-const SCORE_MS = 10000;
-const MAX_QUEUE = 200;
-const VIDEO_TYPES = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/mp4', '.mkv': 'video/x-matroska' };
 const PAGE_TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+const VIDEO_TYPES = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/mp4', '.mkv': 'video/x-matroska' };
 
-fs.mkdirSync(SONGS, { recursive: true });
+// Online settings
+const FAMILY_CODE = process.env.FAMILY_CODE || '';               // needed to add a house, if set
+const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, ''); // e.g. https://my-videoke.example.com
+const MAX_HOUSES = Number(process.env.MAX_HOUSES) || 100;
+const HOUSE_SEARCHES = Number(process.env.HOUSE_SEARCHES) || 40; // new searches per house per day
+
 fs.mkdirSync(DATA, { recursive: true });
 
-// ---------- saved data ----------
-let store = { nextCode: 1001, nextQid: 1, songs: [], queue: [] };
-try {
-  store = Object.assign(store, JSON.parse(fs.readFileSync(STORE, 'utf8')));
-} catch (e) {
-  if (e.code !== 'ENOENT') {
-    const bad = STORE + '.damaged-' + Date.now();
-    fs.renameSync(STORE, bad);
-    console.log('Saved data could not be read, so it was set aside as ' + bad);
-  }
-}
-function save() {
-  fs.writeFileSync(STORE + '.tmp', JSON.stringify(store, null, 1));
-  fs.renameSync(STORE + '.tmp', STORE);
-}
+// ---------- home version ----------
+const SONGS = process.env.SONGS_DIR || path.join(__dirname, 'songs');
+let home = null, lan = null;
+const homeAddress = () => `http://${lan || 'localhost'}:${PORT}`;
 
-// ---------- song library ----------
-let available = new Set();
+function newYear() { // the closest January 1, so it stays put just after midnight
+  const d = new Date();
+  return new Date(d.getFullYear() + (d.getMonth() === 0 ? 0 : 1), 0, 1).getTime();
+}
 function scanSongs() {
   const found = [];
   const walk = (dir, rel) => {
@@ -48,102 +46,8 @@ function scanSongs() {
     }
   };
   try { walk(SONGS, ''); } catch (e) { console.log('Could not read the songs folder: ' + e.message); }
-  const known = new Set(store.songs.filter(s => s.type === 'file').map(s => s.file));
-  let changed = false;
-  for (const file of found.sort()) {
-    if (known.has(file)) continue;
-    const title = path.basename(file, path.extname(file)).replace(/_/g, ' ');
-    store.songs.push({ code: store.nextCode++, type: 'file', file, title });
-    changed = true;
-  }
-  available = new Set(found);
-  if (changed) save();
+  return found;
 }
-function library() {
-  scanSongs();
-  return store.songs.filter(s => s.type === 'yt' || available.has(s.file))
-    .map(({ code, type, title, id }) => ({ code, type, title, id }));
-}
-
-// ---------- party state ----------
-const state = { current: null, phase: 'idle', paused: false, restarts: 0, score: null, notice: null, preview: null };
-let timer = null;
-
-function next() {
-  clearTimeout(timer);
-  state.current = store.queue.shift() || null;
-  state.phase = state.current ? 'playing' : 'idle';
-  state.paused = false; state.score = null; state.notice = null;
-  save();
-}
-function rollScore() { // for fun only: mostly 80s and 90s, sometimes a perfect 100
-  if (Math.random() < 0.08) return 100;
-  return 75 + Math.floor(Math.sqrt(Math.random()) * 25);
-}
-const text = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
-const fail = msg => { throw Object.assign(new Error(msg), { user: true }); };
-
-const actions = {
-  add(a) {
-    if (store.queue.length >= MAX_QUEUE) fail('The queue is full.');
-    let song;
-    if (a.code) {
-      scanSongs();
-      song = store.songs.find(s => s.code === Number(a.code) && (s.type === 'yt' || available.has(s.file)));
-      if (!song) fail('No song has number ' + text(a.code, 8) + '.');
-    } else {
-      if (!/^[\w-]{11}$/.test(a.id || '')) fail('That is not a YouTube video.');
-      song = { type: 'yt', id: a.id, title: text(a.title, 160) || 'YouTube song' };
-    }
-    const { type, id, title, code } = song;
-    store.queue.push({ qid: store.nextQid++, type, id, title, code, singer: text(a.singer, 24) });
-    if (state.phase === 'idle') next(); else save();
-    return { title };
-  },
-  remove(a) { store.queue = store.queue.filter(q => q.qid !== a.qid); save(); },
-  top(a) {
-    const i = store.queue.findIndex(q => q.qid === a.qid);
-    if (i > 0) { store.queue.unshift(store.queue.splice(i, 1)[0]); save(); }
-  },
-  skip(a) { if (state.current && (!a.qid || a.qid === state.current.qid)) next(); },
-  pause() { if (state.phase === 'playing') state.paused = !state.paused; },
-  restart() { if (state.phase === 'playing') { state.restarts++; state.paused = false; } },
-  ended(a) { // sent by the big screen; the qid check stops two screens skipping twice
-    if (state.phase !== 'playing' || state.current.qid !== a.qid) return;
-    state.phase = 'score'; state.score = rollScore();
-    timer = setTimeout(() => { next(); broadcast(); }, SCORE_MS);
-  },
-  error(a) {
-    if (state.phase !== 'playing' || state.current.qid !== a.qid || state.notice) return;
-    state.notice = 'This video can’t be played here. Moving to the next song.';
-    timer = setTimeout(() => { next(); broadcast(); }, 5000);
-  },
-  save(a) {
-    if (!/^[\w-]{11}$/.test(a.id || '')) fail('That is not a YouTube video.');
-    let s = store.songs.find(x => x.id === a.id);
-    if (!s) {
-      s = { code: store.nextCode++, type: 'yt', id: a.id, title: text(a.title, 160) || 'YouTube song' };
-      store.songs.push(s); save();
-    }
-    return { code: s.code };
-  },
-  unsave(a) { store.songs = store.songs.filter(s => !(s.type === 'yt' && s.code === a.code)); save(); },
-  preview() { state.preview = Date.now() + 15000; setTimeout(() => { state.preview = null; broadcast(); }, 40000); },
-};
-
-// ---------- live updates ----------
-const clients = new Set();
-function newYear() { // the closest January 1, so it stays put just after midnight
-  const d = new Date();
-  return new Date(d.getFullYear() + (d.getMonth() === 0 ? 0 : 1), 0, 1).getTime();
-}
-const snapshot = () => JSON.stringify({ ...state, queue: store.queue, now: Date.now(), url: address(),
-  newYear: newYear(), year: new Date(newYear()).getFullYear() });
-function broadcast() { const s = 'data: ' + snapshot() + '\n\n'; for (const c of clients) c.write(s); }
-setInterval(() => { for (const c of clients) c.write(': hi\n\n'); }, 20000);
-
-// ---------- home network address ----------
-let lan = null;
 function findLan() {
   const s = dgram.createSocket('udp4');
   const done = ip => {
@@ -152,49 +56,66 @@ function findLan() {
       const all = Object.values(os.networkInterfaces()).flat().filter(n => n.family === 'IPv4' && !n.internal && !n.address.startsWith('169.254.'));
       ip = (all.find(n => n.address.startsWith('192.168.')) || all[0] || { address: 'localhost' }).address;
     }
-    if (ip !== lan) { lan = ip; console.log('Phones and smart TVs: ' + address()); broadcast(); }
+    if (ip !== lan) { lan = ip; console.log('Phones and smart TVs: ' + homeAddress()); home.broadcast(); }
   };
   s.on('error', () => done(null));
   s.connect(53, '8.8.8.8', err => done(err ? null : s.address().address)); // picks the route, sends nothing
 }
-const address = () => `http://${lan || 'localhost'}:${PORT}`;
-
-// ---------- YouTube search ----------
-const cache = new Map();
-async function search(q) {
-  const key = q.toLowerCase();
-  if (cache.has(key)) return cache.get(key);
-  const query = /karaoke|videoke|instrumental|minus one/i.test(q) ? q : q + ' karaoke';
-  const res = await fetch('https://www.youtube.com/results?sp=EgIQAQ%3D%3D&search_query=' + encodeURIComponent(query), {
-    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36', 'Accept-Language': 'en' },
-    signal: AbortSignal.timeout(12000),
+if (!ONLINE) {
+  fs.mkdirSync(SONGS, { recursive: true });
+  home = new Room({
+    file: path.join(DATA, 'videoke.json'),
+    files: { scan: scanSongs },
+    extra: () => ({ url: homeAddress(), newYear: newYear(), year: new Date(newYear()).getFullYear() }),
   });
-  const html = await res.text();
-  const m = html.match(/var ytInitialData = (\{.*?\});<\/script>/s);
-  if (!m) throw new Error('unexpected YouTube page');
-  const found = [];
-  (function walk(o) {
-    if (!o || typeof o !== 'object') return;
-    const v = o.videoRenderer;
-    if (v && v.videoId && v.lengthText) found.push({
-      id: v.videoId,
-      title: (v.title.runs || []).map(r => r.text).join(''),
-      channel: ((v.ownerText || {}).runs || [{ text: '' }])[0].text,
-      length: v.lengthText.simpleText,
-    });
-    Object.values(o).forEach(walk);
-  })(JSON.parse(m[1]));
-  // Drop videos whose owners don't allow playing outside YouTube.
-  const checked = await Promise.all(found.slice(0, 20).map(async v => {
-    try {
-      const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + v.id), { signal: AbortSignal.timeout(4000) });
-      return r.status === 401 || r.status === 403 ? null : v;
-    } catch (e) { return v; }
-  }));
-  const results = checked.filter(Boolean);
-  if (cache.size > 300) cache.delete(cache.keys().next().value);
-  if (results.length) cache.set(key, results);
-  return results;
+}
+
+// ---------- online version: houses ----------
+const ROOMS = path.join(DATA, 'rooms');
+const houses = new Map();
+const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no I, O, 0 or 1, which are easy to mix up
+const CODE = /^[A-HJ-NP-Z2-9]{6}$/;
+const openHouse = (code, name) => {
+  const room = new Room({ file: path.join(ROOMS, code + '.json'), code, name });
+  houses.set(code, room);
+  return room;
+};
+if (ONLINE) {
+  fs.mkdirSync(ROOMS, { recursive: true });
+  for (const f of fs.readdirSync(ROOMS)) {
+    const code = path.basename(f, '.json');
+    if (f.endsWith('.json') && CODE.test(code)) openHouse(code, '');
+  }
+}
+function addHouse(name) {
+  if (houses.size >= MAX_HOUSES) fail('This videoke has no space for more houses.');
+  let code;
+  do code = Array.from({ length: 6 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join(''); while (houses.has(code));
+  const room = openHouse(code, text(name, 30));
+  room.save();
+  return code;
+}
+
+// ---------- limits ----------
+const counts = new Map();
+function allow(key, max, ms) {
+  const now = Date.now();
+  let c = counts.get(key);
+  if (!c || c.until < now) counts.set(key, c = { n: 0, until: now + ms });
+  return ++c.n <= max;
+}
+setInterval(() => { const now = Date.now(); for (const [k, c] of counts) if (c.until < now) counts.delete(k); }, 60000);
+const MINUTE = 60000, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
+
+function visitor(req) { // online hosts pass visitors through their own private address
+  const direct = (req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+  if (!/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::1$|f[cd])/i.test(direct)) return direct;
+  return String(req.headers['x-forwarded-for'] || '').split(',').pop().trim().slice(0, 60) || direct;
+}
+function onlineAddress(req) {
+  if (PUBLIC_URL) return PUBLIC_URL;
+  const host = /^[\w.:-]{1,100}$/.test(req.headers.host || '') ? req.headers.host : 'localhost:' + PORT;
+  return (String(req.headers['x-forwarded-proto']).split(',')[0] === 'https' ? 'https://' : 'http://') + host;
 }
 
 // ---------- web server ----------
@@ -202,9 +123,24 @@ const json = (res, status, body) => {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(body));
 };
-
+async function readJson(req) {
+  if (!/^application\/json/.test(req.headers['content-type'] || '')) fail('JSON only');
+  let body = '';
+  for await (const chunk of req) { body += chunk; if (body.length > 5000) fail('Too long'); }
+  try { return JSON.parse(body) || {}; } catch (e) { return fail('Bad request'); }
+}
+function sendPage(res, name, status = 200) {
+  const file = path.join(PUBLIC, name);
+  if (!fs.existsSync(file)) return json(res, 404, { error: 'Not found' });
+  res.writeHead(status, {
+    'Content-Type': PAGE_TYPES[path.extname(file)], 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin', // YouTube's player needs to see the site name
+    ...(ONLINE ? { 'X-Robots-Tag': 'noindex' } : {}),
+  });
+  res.end(fs.readFileSync(file));
+}
 function sendVideo(req, res, code) {
-  const song = store.songs.find(s => s.type === 'file' && s.code === code);
+  const song = home.store.songs.find(s => s.type === 'file' && s.code === code);
   const file = song && path.join(SONGS, song.file);
   let size;
   try { size = fs.statSync(file).size; } catch (e) { return json(res, 404, { error: 'Song file not found' }); }
@@ -228,46 +164,66 @@ function sendVideo(req, res, code) {
 
 const pages = { '/': 'remote.html', '/tv': 'tv.html', '/songbook': 'songbook.html' };
 
+// Everything that belongs to one house. In the online version, p has the /r/CODE part removed.
+async function roomRequest(req, res, room, p, url) {
+  if (req.method === 'POST' && p === '/api/action') {
+    if (ONLINE && !allow('act ' + room.code, 300, MINUTE)) return json(res, 429, { error: 'Too many taps at once. Wait a moment.' });
+    return json(res, 200, room.act(await readJson(req)));
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'Not allowed' });
+  if (p === '/api/events') return room.connect(res) || json(res, 503, { error: 'Too many screens are connected.' });
+  if (p === '/api/library') return json(res, 200, room.library());
+  if (p === '/api/search') {
+    const q = text(url.searchParams.get('q'), 100);
+    if (!q) return json(res, 200, []);
+    try { return json(res, 200, await youtube.search(q, () => !ONLINE || allow('search ' + room.code, HOUSE_SEARCHES, DAY))); }
+    catch (e) {
+      if (e.user) throw e;
+      console.log('Search problem: ' + e.message);
+      return json(res, 502, { error: 'YouTube search isn’t answering. Check the internet, or pick from the Songbook.' });
+    }
+  }
+  if (p === '/qr.svg') {
+    const svg = qr.svg(ONLINE ? `${onlineAddress(req)}/r/${room.code}` : homeAddress());
+    res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
+    return res.end(svg);
+  }
+  const media = home && /^\/media\/(\d+)$/.exec(p);
+  if (media) return sendVideo(req, res, +media[1]);
+  if (Object.hasOwn(pages, p)) return sendPage(res, pages[p]);
+  return json(res, 404, { error: 'Not found' });
+}
+
+async function onlineRequest(req, res, p, url) {
+  if (p === '/healthz') return json(res, 200, { ok: true });
+  if (p === '/' && req.method !== 'POST') return sendPage(res, 'house.html');
+  if (p === '/api/online') return json(res, 200, { needsFamilyCode: !!FAMILY_CODE });
+  if (p === '/api/house' && req.method === 'POST') {
+    const a = await readJson(req);
+    if (!allow('new ' + visitor(req), 20, HOUR)) return json(res, 429, { error: 'Too many tries. Wait an hour, then try again.' });
+    const given = crypto.createHash('sha256').update(text(a.familyCode, 100).toLowerCase()).digest();
+    const wanted = crypto.createHash('sha256').update(text(FAMILY_CODE, 100).toLowerCase()).digest();
+    if (FAMILY_CODE && !crypto.timingSafeEqual(given, wanted)) fail('That family code isn’t right. Ask whoever set up the videoke.');
+    return json(res, 200, { code: addHouse(a.name) });
+  }
+  const m = /^\/r\/([^/]+)(\/.*)?$/.exec(p);
+  if (!m) return json(res, 404, { error: 'Not found' });
+  const code = m[1].toUpperCase();
+  const room = houses.get(code), rest = m[2] || '/';
+  if (!room) { // slow down anyone guessing codes
+    const ok = allow('miss ' + visitor(req), 100, 10 * MINUTE);
+    if (rest.startsWith('/api/')) return json(res, ok ? 404 : 429, { error: ok ? 'No house has that code.' : 'Too many tries. Wait 10 minutes.' });
+    return sendPage(res, 'house.html', ok ? 404 : 429);
+  }
+  return roomRequest(req, res, room, rest, url);
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
     const p = url.pathname;
-    if (req.method === 'POST' && p === '/api/action') {
-      if (!/^application\/json/.test(req.headers['content-type'] || '')) return json(res, 415, { error: 'JSON only' });
-      let body = '';
-      for await (const chunk of req) { body += chunk; if (body.length > 5000) return json(res, 413, { error: 'Too long' }); }
-      let a;
-      try { a = JSON.parse(body); } catch (e) { return json(res, 400, { error: 'Bad request' }); }
-      if (!a || !Object.hasOwn(actions, a.type)) return json(res, 400, { error: 'Unknown action' });
-      const out = actions[a.type](a) || {};
-      broadcast();
-      return json(res, 200, out);
-    }
-    if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'Not allowed' });
-    if (p === '/api/events') {
-      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
-      res.write('retry: 1500\ndata: ' + snapshot() + '\n\n');
-      clients.add(res);
-      return res.on('close', () => clients.delete(res));
-    }
-    if (p === '/api/library') return json(res, 200, library());
-    if (p === '/api/search') {
-      const q = text(url.searchParams.get('q'), 100);
-      if (!q) return json(res, 200, []);
-      try { return json(res, 200, await search(q)); }
-      catch (e) { console.log('Search problem: ' + e.message); return json(res, 502, { error: 'YouTube search isn’t answering. Check the internet, or pick from the Songbook.' }); }
-    }
-    if (p === '/qr.svg') {
-      res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
-      return res.end(qr.svg(address()));
-    }
-    const media = /^\/media\/(\d+)$/.exec(p);
-    if (media) return sendVideo(req, res, +media[1]);
-    const name = pages[p] || (/^\/[\w-]+\.(css|js)$/.test(p) ? p.slice(1) : null);
-    const file = name && path.join(PUBLIC, name);
-    if (!file || !fs.existsSync(file)) return json(res, 404, { error: 'Not found' });
-    res.writeHead(200, { 'Content-Type': PAGE_TYPES[path.extname(file)], 'Cache-Control': 'no-cache', 'Referrer-Policy': 'strict-origin-when-cross-origin' });
-    res.end(fs.readFileSync(file));
+    if (req.method !== 'POST' && /^\/[\w-]+\.(css|js)$/.test(p)) return sendPage(res, p.slice(1));
+    if (ONLINE) await onlineRequest(req, res, p, url); else await roomRequest(req, res, home, p, url);
   } catch (e) {
     if (!e.user) console.error(e);
     if (!res.headersSent) json(res, e.user ? 400 : 500, { error: e.user ? e.message : 'Something went wrong.' });
@@ -288,8 +244,12 @@ server.on('error', e => {
   setTimeout(() => process.exit(), 1500);
 });
 server.listen(PORT, () => {
-  scanSongs();
-  if (store.queue.length) next();
+  setInterval(() => { if (home) home.ping(); for (const r of houses.values()) r.ping(); }, 20000);
+  if (ONLINE) {
+    console.log(`\nONLINE VIDEOKE IS ON (port ${PORT})\nHouses: ${houses.size}\nYouTube search: ${youtube.official ? 'official key' : 'results page (no YOUTUBE_API_KEY set)'}`);
+    if (!FAMILY_CODE) console.log('Warning: FAMILY_CODE is not set, so anyone with the link can add a house.');
+    return;
+  }
   console.log(`\nVIDEOKE IS ON\nBig screen on this PC:  http://localhost:${PORT}/tv\nSongs folder:           ${SONGS}\nKeep this window open. Close it to stop.\n`);
   openScreen();
   findLan();

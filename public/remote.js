@@ -1,3 +1,6 @@
+// Online, each house lives under /r/CODE. At home this is empty.
+const BASE = (/^\/r\/[^/]+/.exec(location.pathname) || [''])[0];
+const AWAY = BASE ? 'Can’t reach the videoke. Check your internet connection.' : 'Can’t reach the videoke. Check that you’re on the home Wi-Fi.';
 const $ = id => document.getElementById(id);
 let s = null, songs = [], toastTimer;
 
@@ -9,11 +12,11 @@ function el(tag, props, ...kids) {
 function toast(t) { $('toast').textContent = t; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').textContent = ''; }, 3500); }
 async function send(action) {
   try {
-    const r = await fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(action) });
+    const r = await fetch(BASE + '/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(action) });
     const out = await r.json();
     if (!r.ok) { toast(out.error); return null; }
     return out;
-  } catch (e) { toast('Can’t reach the videoke. Check that you’re on the home Wi-Fi.'); return null; }
+  } catch (e) { toast(AWAY); return null; }
 }
 
 const store = { get() { try { return localStorage.getItem('singer') || ''; } catch (e) { return ''; } }, set(v) { try { localStorage.setItem('singer', v); } catch (e) {} } };
@@ -55,10 +58,10 @@ $('search').onsubmit = async e => {
   list.replaceChildren(el('li', { className: 'info', textContent: 'Searching…' }));
   let rows, err;
   try {
-    const r = await fetch('/api/search?q=' + encodeURIComponent(q));
+    const r = await fetch(BASE + '/api/search?q=' + encodeURIComponent(q));
     rows = await r.json();
     if (!r.ok) err = rows.error;
-  } catch (x) { err = 'Can’t reach the videoke. Check that you’re on the home Wi-Fi.'; }
+  } catch (x) { err = AWAY; }
   if (mine !== searchNo) return;
   if (err || !rows.length) return list.replaceChildren(el('li', { className: 'info', textContent: err || 'No karaoke videos found. Try the song title and the artist.' }));
   list.replaceChildren(...rows.map(v => {
@@ -70,20 +73,20 @@ $('search').onsubmit = async e => {
       if (r) { keep.textContent = r.code; keep.disabled = true; toast('Saved to the songbook as number ' + r.code); }
     };
     return el('li', {}, el('img', { src: `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`, alt: '', loading: 'lazy' }),
-      el('div', { className: 't' }, v.title, el('small', { textContent: `${v.length}, ${v.channel}` })), el('div', { className: 'btns' }, go, keep));
+      el('div', { className: 't' }, v.title, el('small', { textContent: [v.length, v.channel].filter(Boolean).join(', ') })), el('div', { className: 'btns' }, go, keep));
   }));
 };
 
 // ---------- songbook ----------
 async function loadSongs() {
-  try { songs = await (await fetch('/api/library')).json(); } catch (e) { toast('Can’t load the songbook right now.'); }
+  try { songs = await (await fetch(BASE + '/api/library')).json(); } catch (e) { toast('Can’t load the songbook right now.'); }
   songs.sort((a, b) => a.title.localeCompare(b.title));
   drawSongs();
 }
 function drawSongs() {
   const f = $('filter').value.trim().toLowerCase();
   const rows = songs.filter(x => !f || String(x.code).startsWith(f) || x.title.toLowerCase().includes(f)).slice(0, 200);
-  if (!rows.length) return $('songs').replaceChildren(el('li', { className: 'info', textContent: songs.length ? 'No song matches that.' : 'The songbook is empty. Tap Save on a search result, or put video files in the songs folder on the PC.' }));
+  if (!rows.length) return $('songs').replaceChildren(el('li', { className: 'info', textContent: songs.length ? 'No song matches that.' : 'The songbook is empty. Tap Save on a search result' + (BASE ? '.' : ', or put video files in the songs folder on the PC.') }));
   $('songs').replaceChildren(...rows.map(x => {
     const go = el('button', { className: 'go', textContent: 'Add' });
     go.onclick = () => add({ code: x.code }, go);
@@ -98,6 +101,7 @@ $('filter').oninput = drawSongs;
 let queueKey = '';
 function draw() {
   const c = s.current;
+  $('house').textContent = s.code ? [s.house, 'House code ' + s.code].filter(Boolean).join(', ') : '';
   $('label').textContent = s.phase === 'score' ? `Score: ${s.score}` : s.paused ? 'Paused' : c ? (c.singer ? 'Now singing: ' + c.singer : 'Now singing') : 'Nobody is singing';
   $('title').textContent = c ? c.title : 'Add a song to start';
   $('controls').hidden = !c;
@@ -121,7 +125,11 @@ $('restart').onclick = () => send({ type: 'restart' });
 twoTap($('skip'), 'Skip', () => s.current && send({ type: 'skip', qid: s.current.qid }));
 $('preview').onclick = () => send({ type: 'preview' });
 
-const es = new EventSource('/api/events');
+const es = new EventSource(BASE + '/api/events');
 es.onmessage = e => { s = JSON.parse(e.data); draw(); };
-es.onerror = () => { $('label').textContent = 'Reconnecting…'; };
+es.onerror = () => { $('label').textContent = es.readyState === 2 ? 'Connection lost. Reload the page.' : 'Reconnecting…'; };
+if (BASE) {
+  document.querySelector('#book a').href = BASE + '/songbook';
+  try { localStorage.setItem('house', BASE.slice(3).toUpperCase()); } catch (e) {}
+}
 tab('find');

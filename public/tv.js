@@ -1,15 +1,17 @@
 // Big-screen page. Written in plain older JavaScript so smart TV browsers can run it.
 (function () {
   var COLORS = ['#e8443a', '#ffc233', '#35ad6b', '#3a8fd9', '#fff3d6'];
+  // Online, each house lives under /r/CODE. At home this is empty.
+  var BASE = (/^\/r\/[^\/]+/.exec(location.pathname) || [''])[0];
   var $ = function (id) { return document.getElementById(id); };
   var s = null, clockGap = 0, started = false, audio = null;
-  var loadedQid = null, sawPlaying = false, seenRestarts = null, shownScore = null;
+  var loadedQid = null, loadedAt = 0, sawPlaying = false, seenRestarts = null, shownScore = null;
   var yt = null, ytReady = false, ytLoading = false, video = $('file');
   var party = false; // true while the New Year countdown owns the screen
 
   function send(action, done) {
     var x = new XMLHttpRequest();
-    x.open('POST', '/api/action');
+    x.open('POST', BASE + '/api/action');
     x.setRequestHeader('Content-Type', 'application/json');
     x.onload = function () {
       var r = {}; try { r = JSON.parse(x.responseText); } catch (e) {}
@@ -121,8 +123,8 @@
       if (c.type === 'yt') {
         if (!ytReady) { loadYouTube(); return; }
         if (halted()) yt.cueVideoById(c.id); else yt.loadVideoById(c.id);
-      } else { video.src = '/media/' + c.code; if (!halted()) playFile(); }
-      loadedQid = c.qid; sawPlaying = false; seenRestarts = s.restarts;
+      } else { video.src = BASE + '/media/' + c.code; if (!halted()) playFile(); }
+      loadedQid = c.qid; loadedAt = Date.now(); sawPlaying = false; seenRestarts = s.restarts;
       return;
     }
     if (seenRestarts !== s.restarts) {
@@ -164,6 +166,10 @@
   }
 
   // ---------- screen ----------
+  // Some phones and tablets only start a YouTube video when it is tapped.
+  function needsTap() { return isCurrent('yt') && !sawPlaying && !halted() && Date.now() - loadedAt > 6000 && !s.notice; }
+  var tapShown = false;
+  setInterval(function () { if (s && needsTap() !== tapShown) { tapShown = !tapShown; render(); } }, 500);
   function render() {
     if (!s) return;
     var c = s.current, playing = s.phase === 'playing';
@@ -172,15 +178,20 @@
     show('score', s.phase === 'score');
     show('ytbox', playing && c.type === 'yt');
     show('file', playing && c.type === 'file');
-    put('#now .label', s.phase === 'score' ? 'Just finished' : s.paused ? 'Paused' : c && c.singer ? 'Now singing: ' + c.singer : 'Now singing');
+    put('#now .label', needsTap() ? 'Tap the video to start' : s.phase === 'score' ? 'Just finished' : s.paused ? 'Paused' : c && c.singer ? 'Now singing: ' + c.singer : 'Now singing');
     put('#now b', c ? c.title : 'Nobody yet');
     var n = s.queue[0];
     put('#next .label', s.queue.length > 1 ? 'Up next, then ' + (s.queue.length - 1) + ' more' : 'Up next');
     put('#next b', n ? (n.singer ? n.singer + ': ' : '') + n.title : 'Your turn? Add a song');
-    put('.url', s.url.replace('http://', ''));
-    if ($('bigqr').getAttribute('data-url') !== s.url) {
-      $('bigqr').setAttribute('data-url', s.url);
-      $('bigqr').src = $('smallqr').src = '/qr.svg?' + encodeURIComponent(s.url);
+    var url = s.url || location.origin + BASE;
+    put('.url', url.replace(/^https?:\/\//, ''));
+    if (s.code) put('#scan .url', 'House code ' + s.code);
+    put('#house', s.house || '');
+    put('.hint', s.code ? 'Works on any internet connection' : 'Use the same Wi-Fi as this screen');
+    if ($('bigqr').getAttribute('data-url') !== url) {
+      $('bigqr').setAttribute('data-url', url);
+      $('scan').href = BASE || '/';
+      $('bigqr').src = $('smallqr').src = BASE + '/qr.svg?' + encodeURIComponent(url);
     }
     runPlayer(); runScore();
     var offline = started && playing && c.type === 'yt' && !ytReady && !ytLoading;
@@ -275,6 +286,16 @@
   };
   $('start').focus();
 
-  var es = new EventSource('/api/events');
-  es.onmessage = function (e) { s = JSON.parse(e.data); clockGap = s.now - Date.now(); render(); };
+  var es = new EventSource(BASE + '/api/events');
+  es.onmessage = function (e) {
+    s = JSON.parse(e.data); clockGap = s.now - Date.now();
+    if (!s.newYear) { // online, midnight follows this screen's own time zone
+      var d = new Date(s.now);
+      s.year = d.getFullYear() + (d.getMonth() === 0 ? 0 : 1);
+      s.newYear = new Date(s.year, 0, 1).getTime();
+    }
+    render();
+  };
+  es.onerror = function () { if (es.readyState === 2) message('This screen lost its connection. Reload the page to continue.'); };
+  if (BASE) try { localStorage.setItem('house', BASE.slice(3).toUpperCase()); } catch (e) {}
 })();
