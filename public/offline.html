@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d2420">
+<title>No connection – Family Videoke</title>
+<style>
+body { margin:0; min-height:100vh; box-sizing:border-box; padding:24px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; background:#0d2420; color:#fff3d6; font:18px/1.45 system-ui, sans-serif; }
+h1 { font-size:28px; line-height:1.2; margin:0 0 10px; } p { margin:0 0 24px; max-width:420px; }
+button { font:inherit; font-weight:700; min-height:54px; padding:0 28px; border:0; border-radius:8px; background:#ffc233; color:#07150f; cursor:pointer; }
+button:focus-visible { outline:4px solid #fff3d6; outline-offset:3px; }
+</style>
+</head>
+<body>
+<h1>Can’t reach the videoke</h1>
+<p>Check this device’s internet connection. This page tries again when you’re back online.</p>
+<button onclick="location.reload()">Try again</button>
+<script>addEventListener('online', function () { location.reload(); });</script>
+</body>
+</html>

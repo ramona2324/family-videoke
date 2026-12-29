@@ -34,6 +34,28 @@
       e.preventDefault(); history.back();
     };
   };
+  // Installing as an app. Only the online version can be installed, because phones require https.
+  var ask = null, box = null, wanted = false;
+  var isApp = window.matchMedia && matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  function drawInstall() {
+    if (!box) return;
+    var apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    box.hidden = !wanted || isApp || !(ask || apple);
+    box.innerHTML = '';
+    if (box.hidden) return;
+    if (!ask) { box.textContent = 'To put the videoke on your home screen, tap Share, then Add to Home Screen.'; return; }
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'Install the videoke app';
+    b.onclick = function () { var a = ask; ask = null; a.prompt(); drawInstall(); };
+    box.appendChild(b);
+  }
+  window.offerInstall = function (el, on) { box = el; wanted = on; drawInstall(); };
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ask = e; drawInstall(); });
+  window.addEventListener('appinstalled', function () { ask = null; isApp = true; drawInstall(); });
+  if (navigator.serviceWorker && (location.pathname.indexOf('/r/') === 0 || document.getElementById('toCreate'))) {
+    navigator.serviceWorker.register('/sw.js').catch(function () {}); // singing works without it
+  }
+
   window.agreed = function (yes) { // terms and privacy, asked once on each device
     try { if (yes) localStorage.setItem('agreed', '1'); return localStorage.getItem('agreed') === '1'; } catch (e) { return !!yes; }
   };

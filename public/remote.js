@@ -43,6 +43,7 @@ function tab(name) {
   for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-selected', b.dataset.tab === name);
   for (const id of ['find', 'book', 'line']) $(id).hidden = id !== name;
   $('who').hidden = name === 'line';
+  if (BASE) offerInstall($('install'), name === 'find');
   if (name === 'book') loadSongs();
 }
 for (const b of document.querySelectorAll('nav button')) b.onclick = () => tab(b.dataset.tab);

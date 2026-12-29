@@ -17,7 +17,7 @@ const ONLINE = process.argv.includes('--online');
 const PORT = Number(process.env.PORT) || 7464; // S-I-N-G on a phone keypad
 const PUBLIC = path.join(__dirname, 'public');
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
-const PAGE_TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+const PAGE_TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const VIDEO_TYPES = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/mp4', '.mkv': 'video/x-matroska' };
 
 // Online settings
@@ -302,7 +302,7 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
     const p = url.pathname;
-    if (req.method !== 'POST' && /^\/[\w-]+\.(css|js)$/.test(p)) return sendPage(res, p.slice(1));
+    if (req.method !== 'POST' && /^\/([\w-]+\.(css|js|png|webmanifest)|offline\.html)$/.test(p)) return sendPage(res, p.slice(1));
     if (ONLINE) await onlineRequest(req, res, p, url); else await roomRequest(req, res, home, p, url);
   } catch (e) {
     if (!e.user) console.error(e);

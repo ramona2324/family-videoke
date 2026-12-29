@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0d2420">
 <title>Videoke Remote</title>
+<link rel="manifest" href="/app.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-apple.png">
+<meta name="apple-mobile-web-app-title" content="Videoke">
 <style>
 :root { --night:#0d2420; --deep:#07150f; --line:#2b4a42; --cream:#fff3d6; --gold:#ffc233; --red:#ff7a6e; }
 * { box-sizing:border-box; margin:0; }
@@ -51,6 +55,7 @@ header .back { margin:-4px 0 8px; }
 #popular button { text-align:left; padding:8px 14px; }
 #popular small { display:block; color:#b9cabf; font-size:14px; }
 #more { width:100%; margin-top:16px; }
+.install { margin-top:24px; font-size:15px; } .install button { width:100%; }
 #agree { max-width:640px; margin:0 auto; padding:24px 16px; }
 #agree h2 { font-size:22px; margin-bottom:10px; }
 #agree p { margin-bottom:14px; }
@@ -65,9 +70,9 @@ header .back { margin:-4px 0 8px; }
   #controls { max-width:420px; }
   nav button { flex:none; min-width:150px; }
   nav button[data-tab=line] { display:none; }
-  main { display:grid; grid-template-columns:minmax(0,1fr) 360px; grid-template-rows:auto 1fr; column-gap:44px; align-items:start; }
-  #who, #find, #book { grid-column:1; }
-  #line, #line[hidden] { display:block !important; grid-column:2; grid-row:1 / span 2; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 360px; grid-template-rows:auto auto 1fr; column-gap:44px; align-items:start; }
+  #who, #find, #book, #install { grid-column:1; }
+  #line, #line[hidden] { display:block !important; grid-column:2; grid-row:1 / span 3; }
   #line:before { content:"Queue"; display:block; font-size:20px; font-weight:600; }
   li img { width:120px; height:68px; }
   li .btns { flex-direction:row; }
@@ -107,6 +112,7 @@ header .back { margin:-4px 0 8px; }
     <ul id="results"></ul>
     <button id="more" hidden>Search YouTube for more</button>
   </section>
+  <div id="install" class="install" hidden></div>
   <section id="book" hidden>
     <input id="filter" type="search" aria-label="Song number or title" placeholder="Song number or title" autocomplete="off">
     <ul id="songs"></ul>

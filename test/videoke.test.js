@@ -85,6 +85,22 @@ test('privacy and terms pages', async () => {
   assert.match(await (await fetch(ON + '/terms')).text(), /youtube\.com\/t\/terms/);
 });
 
+test('the site can be installed as an app', async () => {
+  const get = async p => { const r = await fetch(ON + p); assert.equal(r.status, 200, p); return r; };
+  const app = await get('/app.webmanifest');
+  assert.match(app.headers.get('content-type'), /manifest\+json/);
+  const { icons, start_url, display } = await app.json();
+  assert.deepEqual([start_url, display], ['/', 'standalone']);
+  for (const i of icons) {
+    const b = Buffer.from(await (await get(i.src)).arrayBuffer());
+    assert.equal(`${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`, i.sizes, i.src); // a PNG of the promised size
+  }
+  assert.match((await get('/sw.js')).headers.get('content-type'), /javascript/);
+  assert.match(await (await get('/offline.html')).text(), /Try again/);
+  for (const p of ['/', '/r/' + A.slice(-6), '/r/' + A.slice(-6) + '/tv']) assert.match(await (await get(p)).text(), /app\.webmanifest/);
+  for (const p of ['/house.html', '/package.json']) assert.equal((await fetch(ON + p)).status, 404, p);
+});
+
 test('houses do not affect each other', async () => {
   const add = (base, title) => post(base + '/api/action', { type: 'add', id: 'aaaaaaaaaaa', title, singer: 'Ana' });
   await add(A, 'One'); await add(A, 'Two'); await add(B, 'Other');

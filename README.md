@@ -50,6 +50,8 @@ To try it on one PC, run `npm start` and open `http://localhost:7464`.
 3. On the screen everyone will watch, choose the house, then **Big screen**, and press **Start the videoke**.
 4. On a phone, scan the QR code, or choose **Use a house code**.
 
+**Install it as an app:** on Android or a computer, use the **Install the videoke app** button. On iPhone, tap Share, then Add to Home Screen. The app still needs internet.
+
 Anyone with a house code can control that house, and anyone with the family name and code can see and add houses. The New Year countdown follows the time zone of each big screen.
 
 **Houses made before families existed** keep working with their house code. To move one into a family, open **Add a house**, then **Already have a house code?**

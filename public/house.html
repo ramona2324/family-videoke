@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0d2420">
 <title>Family Videoke</title>
+<link rel="manifest" href="/app.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-apple.png">
+<meta name="apple-mobile-web-app-title" content="Videoke">
 <link rel="stylesheet" href="/house.css">
 </head>
 <body>
@@ -27,6 +31,7 @@
       <a class="choice" id="toJoin" href="#join"><b>Use a house code</b><span>You’re singing in a house that’s already set up.</span></a>
       <a class="choice" id="toSignin" href="#signin"><b>Open my family</b><span>You have a family name and family code.</span></a>
       <a class="choice" id="toCreate" href="#create"><b>Start a new family</b><span>First time here? Make up your own family code.</span></a>
+      <div id="install" class="install" hidden></div>
     </section>
 
     <section id="join" hidden>

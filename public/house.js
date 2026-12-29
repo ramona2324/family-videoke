@@ -31,7 +31,7 @@
     else { if (current !== null) depth++; history.replaceState({ depth: depth }, ''); }
     for (name in UP) $(name).hidden = name !== step;
     $('start').hidden = step !== '';
-    if (step === '') drawStart();
+    if (step === '') { drawStart(); window.offerInstall($('install'), true); }
     if (step === 'family') drawFamily();
     if (current !== step || step) $('missing').textContent = '';
     current = step;

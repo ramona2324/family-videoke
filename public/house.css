@@ -37,6 +37,8 @@ button.sure { background:var(--red); border-color:var(--red); color:var(--deep);
 button:disabled { opacity:.55; }
 a:focus-visible, button:focus-visible, input:focus-visible { outline:4px solid var(--gold); outline-offset:3px; }
 button.go:focus-visible { outline-color:var(--cream); }
+.install { margin-top:20px; color:var(--soft); }
+.install button { color:var(--cream); }
 .legal { margin-top:14px; font-size:16px; color:var(--soft); }
 .legal a, .help a, article a:not(.back), footer a { color:var(--gold); }
 #familyTitle { margin-bottom:4px; overflow-wrap:anywhere; } #familyHelp { margin:0 0 16px; }
