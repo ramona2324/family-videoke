@@ -27,21 +27,64 @@ async function state(base) {
 }
 
 const ON = 'http://localhost:7481', HOME = 'http://localhost:7482';
-const env = { FAMILY_CODE: 'Salu Salo', YOUTUBE_API_KEY: 'test', HOUSE_SEARCHES: '3', MAX_HOUSES: '4' };
-let online, A, B;
-const house = async name => (await (await post(ON + '/api/house', { name, familyCode: 'salu salo' })).json()).code;
+const env = { FAMILY_CODE: 'Salu Salo', YOUTUBE_API_KEY: 'test', FAMILY_SEARCHES: '4', FAMILY_HOUSES: '3', MY_FAMILY: 'Cruz', DAILY_SEARCHES: '11', RESERVED_SEARCHES: '3', CONTACT_EMAIL: 'help@example.com' };
+let online, A, B, cruz, reyes;
+let ip = 0;
+const family = (name, code, extra) => post(ON + '/api/family', { name, code, invite: 'salu salo', ...extra }, { 'X-Forwarded-For': '198.51.100.' + ++ip });
+const signIn = (name, code, from = '198.51.100.200') => post(ON + '/api/family/signin', { name, code }, { 'X-Forwarded-For': from });
+const as = (token, p, body) => body ? post(ON + p, body, { Authorization: 'Bearer ' + token }) : fetch(ON + p, { headers: { Authorization: 'Bearer ' + token } });
+const house = async (token, name) => (await (await as(token, '/api/family/house', { name })).json()).code;
+const find = async (base, q) => { const r = await fetch(base + '/api/search?q=' + q); return { status: r.status, ...await r.json() }; };
 
 before(async () => {
   fs.mkdirSync(path.join(tmp, '7482', 'songs'), { recursive: true });
   fs.writeFileSync(path.join(tmp, '7482', 'songs', 'Lola_Song.mp4'), 'not really a video');
   [online] = await Promise.all([start(7481, ['--online'], env), start(7482, [], {})]);
-  A = `${ON}/r/${await house('Lola')}`; B = `${ON}/r/${await house('Tito')}`;
+  cruz = (await (await family('Cruz', 'mano po lola')).json()).token; reyes = (await (await family('Reyes', 'mano po lola')).json()).token;
+  A = `${ON}/r/${await house(cruz, 'Lola')}`; B = `${ON}/r/${await house(reyes, 'Tito')}`;
 });
 after(async () => { await Promise.all(running.filter(c => c.exitCode === null && !c.killed).map(stop)); fs.rmSync(tmp, { recursive: true, force: true }); });
 
-test('adding a house needs the family code', async () => {
-  assert.equal((await post(ON + '/api/house', { name: 'X', familyCode: 'wrong' })).status, 400);
-  assert.equal((await post(ON + '/api/house', { name: 'X' })).status, 400);
+test('a new family needs the invite, a free name and a good code', async () => {
+  const bad = async (...a) => { const r = await family(...a); assert.equal(r.status, 400); return (await r.json()).error; };
+  assert.match(await bad('Santos', 'long enough', { invite: 'wrong' }), /invite/);
+  assert.match(await bad('Santos', 'long enough', { invite: undefined }), /invite/);
+  assert.match(await bad('Santos', 'abc'), /at least 6/);
+  assert.match(await bad('Santos', '123456'), /too easy/);
+  assert.match(await bad(' CRUZ! ', 'long enough'), /already uses/);
+  assert.match(await bad('--', 'long enough'), /at least 3/);
+  const both = await Promise.all([family('Twins', 'long enough'), family('twins', 'long enough')]);
+  assert.deepEqual(both.map(r => r.status).sort(), [200, 400]);
+});
+
+test('families only see their own houses, even with the same code', async () => {
+  const mine = await (await as(cruz, '/api/family')).json(), theirs = await (await as(reyes, '/api/family')).json();
+  assert.deepEqual([mine.name, mine.houses.map(h => h.name)], ['Cruz', ['Lola']]);
+  assert.deepEqual([theirs.name, theirs.houses.map(h => h.name)], ['Reyes', ['Tito']]);
+  for (const t of ['', 'x', cruz.slice(0, -2) + 'zz', reyes.split('.')[0] + '.' + cruz.split('.')[1]]) assert.equal((await as(t, '/api/family')).status, 401);
+  assert.equal((await as('nope-nope-nope', '/api/family/house', { name: 'X' })).status, 401);
+  assert.equal((await as(cruz, '/api/family/claim', { house: B.slice(-6) })).status, 400); // Reyes's house
+});
+
+test('signing in and out', async () => {
+  assert.equal((await signIn('Cruz', 'wrong code')).status, 400);
+  assert.equal((await signIn('Nobody', 'mano po lola')).status, 400);
+  const { token } = await (await signIn('cruz', 'MANO PO LOLA')).json();
+  assert.equal((await as(token, '/api/family')).status, 200);
+  await as(token, '/api/family/signout', {});
+  assert.equal((await as(token, '/api/family')).status, 401);
+  assert.equal((await as(cruz, '/api/family')).status, 200); // other devices stay signed in
+  let last;
+  for (let i = 0; i < 11; i++) last = await signIn('Cruz', 'guess ' + i, '198.51.100.201');
+  assert.equal(last.status, 429);
+  const saved = fs.readdirSync(path.join(tmp, '7481', 'data', 'families')).map(f => fs.readFileSync(path.join(tmp, '7481', 'data', 'families', f), 'utf8')).join('');
+  assert.ok(!/mano po lola/i.test(saved) && !saved.includes(cruz)); // neither the code nor a device pass is readable
+});
+
+test('privacy and terms pages', async () => {
+  const page = await (await fetch(ON + '/privacy')).text();
+  assert.match(page, /mailto:help@example\.com/); assert.match(page, /180 days/); assert.ok(!page.includes('{{'));
+  assert.match(await (await fetch(ON + '/terms')).text(), /youtube\.com\/t\/terms/);
 });
 
 test('houses do not affect each other', async () => {
@@ -68,16 +111,32 @@ test('codes work in lowercase, and the home pages are not open online', async ()
   assert.equal((await fetch(ON + '/r/..%2f..%2fdata/api/library')).status, 404);
 });
 
-test('searches are shared between houses and limited for each one', async () => {
-  const find = (base, q) => fetch(base + '/api/search?q=' + q);
-  const first = await (await find(A, 'anak')).json();
-  assert.deepEqual([first[0].length, /^Rock & Roll/.test(first[0].title)], ['1:04:05', true]);
-  assert.deepEqual(await (await find(B, 'ANAK')).json(), first);
-  assert.equal((await (await find(A, 'quota')).json())[0].title, 'From page'); // falls back when Google refuses
-  assert.equal((await find(A, 'third')).status, 200);
-  assert.equal((await find(A, 'fourth')).status, 400);
-  assert.equal((await find(A, 'anak')).status, 200); // remembered results stay free
-  assert.equal((await find(B, 'fifth')).status, 200);
+test('searches are remembered, shared and limited', async () => {
+  const first = await find(A, 'anak');
+  assert.deepEqual([first.songs.length, first.songs[0].title, first.songs[0].length], [1, 'Rock & Roll anak', '1:04:05']);
+  assert.deepEqual((await find(B, 'ANAK')).songs, first.songs); // costs nothing
+  await post(A + '/api/action', { type: 'add', id: first.songs[0].id, title: 'made up' });
+  const known = await find(B, 'roll anak'); // someone picked it, so it is offered before asking YouTube
+  assert.deepEqual([known.songs.length, known.more], [1, true]);
+  assert.equal((await find(B, 'roll anak&more')).more, false); // 1 for Reyes
+  for (const q of ['b1', 'b2', 'b3']) assert.equal((await find(B, q)).status, 200);
+  const over = await find(B, 'b4');
+  assert.equal(over.status, 400); assert.match(over.error, /Your family/); assert.ok(over.resetsAt > Date.now());
+  assert.equal((await find(B, 'anak')).status, 200);
+  for (const q of ['a1', 'a2', 'a3']) assert.equal((await find(A, q)).status, 200); // 8 used in all
+  const t = (await (await family('Third', 'long enough')).json()).token, C = `${ON}/r/${await house(t, 'C')}`;
+  assert.match((await find(C, 'c1')).error, /Today’s YouTube searches/); // the last 3 are kept for MY_FAMILY
+});
+
+test('pasted YouTube links work without using a search', async () => {
+  for (const l of ['https://www.youtube.com/watch?v=ccccccccccc&list=x', 'youtu.be/ccccccccccc?si=abc', 'https://m.youtube.com/shorts/ccccccccccc', 'Sing this! https://music.youtube.com/watch?v=ccccccccccc']) {
+    const r = await find(B, encodeURIComponent(l)); // Reyes has no searches left
+    assert.deepEqual([r.status, r.songs && r.songs[0].id], [200, 'ccccccccccc'], l);
+  }
+  assert.match((await find(B, encodeURIComponent('https://youtube.com/@channel'))).error, /doesn’t open a video/);
+  assert.match((await find(B, encodeURIComponent('https://youtu.be/ggggggggggg'))).error, /can’t be played/);
+  await post(B + '/api/action', { type: 'save', id: 'ccccccccccc', title: 'x' });
+  assert.match((await find(B, 'Video ccccccccccc')).error, /Your family/); // pasted links are never offered to others
 });
 
 test('guessing codes gets blocked, without blocking other visitors', async () => {
@@ -89,13 +148,35 @@ test('guessing codes gets blocked, without blocking other visitors', async () =>
   assert.equal((await fetch(A + '/api/library', { headers: { 'X-Forwarded-For': '203.0.113.9' } })).status, 200);
 });
 
-test('houses survive a restart, and the house limit holds', async () => {
+test('everything survives a restart, and house limits hold', async () => {
+  const old = path.join(tmp, '7481', 'data', 'rooms', 'HQ4L2S.json'); // made by the version before families
+  const count = () => { try { return JSON.parse(fs.readFileSync(path.join(tmp, '7481', 'data', 'songs-found.json'), 'utf8')).used; } catch (e) { return 0; } };
+  for (let i = 0; i < 60 && count() < 8; i++) await new Promise(ok => setTimeout(ok, 50)); // saved a moment later
   await stop(online);
+  fs.writeFileSync(old, JSON.stringify({ name: 'Old', nextCode: 1002, nextQid: 1, songs: [{ code: 1001, type: 'yt', id: 'ddddddddddd', title: 'Kept' }], queue: [] }));
   online = await start(7481, ['--online'], env);
   const a = await state(A);
   assert.equal(a.house, 'Lola'); assert.equal(a.current.title, 'Two');
   assert.equal((await (await fetch(B + '/api/library')).json())[0].title, 'Saved in B');
-  assert.ok(await house('3')); assert.ok(await house('4')); assert.equal(await house('5'), undefined);
+  assert.equal((await find(A, 'anak')).songs[0].title, 'Rock & Roll anak');
+  assert.match((await find(`${ON}/r/HQ4L2S`, 'new')).error, /Today’s/); // the daily count is remembered too
+  assert.equal((await (await fetch(ON + '/r/HQ4L2S/api/library')).json())[0].title, 'Kept');
+  assert.equal((await as(cruz, '/api/family/claim', { house: 'hq4l2s' })).status, 200);
+  assert.equal((await as(reyes, '/api/family/claim', { house: 'HQ4L2S' })).status, 400);
+  assert.ok(await house(cruz, '3')); assert.equal(await house(cruz, '4'), undefined);
+  assert.deepEqual((await (await as(cruz, '/api/family')).json()).houses.map(h => h.name), ['3', 'Lola', 'Old']);
+});
+
+test('the family tool resets a forgotten code', async () => {
+  const tool = (...a) => new Promise(ok => { let t = ''; const c = spawn(process.execPath, [path.join(__dirname, '..', 'tools', 'family.js'), ...a], { env: { ...process.env, DATA_DIR: path.join(tmp, '7481', 'data') } }); c.stdout.on('data', d => t += d); c.on('close', () => ok(t)); });
+  assert.match(await tool('list'), /Reyes: 1 houses/);
+  assert.match(await tool('delete', 'Reyes'), /Add --yes/);
+  await stop(online);
+  assert.match(await tool('reset', 'Reyes', 'brand new code'), /has a new code/);
+  online = await start(7481, ['--online'], env);
+  assert.equal((await as(reyes, '/api/family')).status, 401);
+  assert.equal((await signIn('Reyes', 'mano po lola')).status, 400);
+  assert.equal((await signIn('Reyes', 'brand new code')).status, 200);
 });
 
 test('the countdown preview needs a big screen, and says so', async () => {
@@ -104,7 +185,7 @@ test('the countdown preview needs a big screen, and says so', async () => {
   assert.equal(none.status, 400); assert.match((await none.json()).error, /No big screen/);
   const c = new AbortController(), r = await fetch(B + '/api/events?screen=1', { signal: c.signal });
   await r.body.getReader().read();
-  assert.deepEqual(await (await fetch(B + '/api/house')).json(), { name: 'Tito', bigScreens: 1 });
+  assert.deepEqual(await (await fetch(B + '/api/house')).json(), { name: 'Tito', bigScreens: 1, family: true });
   assert.equal((await preview()).status, 200);
   assert.ok((await state(B)).preview > Date.now()); assert.equal((await state(A)).preview, null);
   await preview({ stop: true });
@@ -125,4 +206,6 @@ test('the home version still works without a code', async () => {
   const after = await state(HOME);
   assert.equal(after.phase, 'score'); assert.ok(after.score >= 75 && after.score <= 100);
   assert.equal((await fetch(HOME + '/r/ABCDEF/tv')).status, 404);
+  assert.match((await find(HOME, 'anak')).error, /Google key/); // never reads YouTube's own pages
+  assert.equal((await find(HOME, 'https://youtu.be/ccccccccccc')).songs[0].title, 'Linked ccccccccccc');
 });

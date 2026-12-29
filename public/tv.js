@@ -231,7 +231,7 @@
     punchTimer = setTimeout(function () { digits = ''; show('punch', false); }, ms);
   }
   document.addEventListener('keydown', function (e) {
-    if (!started || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (!started || /^(A|BUTTON)$/.test(e.target.tagName) && /^( |Enter)$/.test(e.key) && !digits || e.ctrlKey || e.altKey || e.metaKey) return;
     if (/^[0-9]$/.test(e.key)) { digits = (digits + e.key).slice(-6); punch('Song number', digits, 'Press Enter to add', 6000); }
     else if (e.key === 'Backspace' && digits) { digits = digits.slice(0, -1); punch('Song number', digits || '–', 'Press Enter to add', 6000); }
     else if (e.key === 'Enter' && digits) {
@@ -259,12 +259,18 @@
   }
   document.addEventListener('visibilitychange', function () { if (started) stayAwake(); });
   $('start').onclick = function () {
+    if (BASE) window.agreed(true);
     started = true; $('gate').className = 'off';
     var A = window.AudioContext || window.webkitAudioContext;
     if (A && !audio) audio = new A();
     if (audio && audio.resume) audio.resume();
     listen(); fullscreen(); stayAwake(); loadYouTube(); render(); $('start').blur();
   };
+  if (BASE) {
+    var backs = document.querySelectorAll('.back');
+    for (var b = 0; b < backs.length; b++) { backs[b].hidden = false; window.backTo(backs[b], '/'); }
+    $('legal').hidden = false;
+  }
   $('tryCountdown').onclick = function () { this.blur(); send({ type: 'preview' }); };
   $('start').focus();
 

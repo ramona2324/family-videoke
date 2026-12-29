@@ -13,16 +13,21 @@ button { font:inherit; min-height:44px; padding:0 16px; margin-bottom:20px; curs
 .row { display:flex; gap:14px; padding:5px 0; border-bottom:1px solid #ccc; break-inside:avoid; }
 .row b { min-width:44px; font-variant-numeric:tabular-nums; }
 .row span { min-width:0; overflow-wrap:anywhere; }
-@media print { button { display:none; } body { padding:0; } }
+.back { display:inline-flex; align-items:center; min-height:44px; padding-right:14px; margin-bottom:8px; color:#111; text-decoration:none; }
+.back:before { content:""; width:9px; height:9px; margin:0 10px 0 4px; border:solid #111; border-width:0 0 2px 2px; transform:rotate(45deg); }
+@media print { button, .back { display:none; } body { padding:0; } }
 </style>
 </head>
 <body>
+<a class="back" href="/">Back</a>
 <h1>Videoke Songbook</h1>
 <p>Type the number on the PC keyboard and press Enter, or enter it on your phone.</p>
 <button onclick="print()">Print</button>
 <div id="list"></div>
+<script src="/shared.js"></script>
 <script>
 const BASE = (/^\/r\/[^/]+/.exec(location.pathname) || [''])[0];
+backTo(document.querySelector('.back'), BASE || '/');
 fetch(BASE + '/api/library').then(r => r.json()).then(songs => {
   const list = document.getElementById('list');
   if (!songs.length) list.textContent = 'No songs yet. Save songs from the phone remote' + (BASE ? '.' : ', or put video files in the songs folder.');

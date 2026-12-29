@@ -1,17 +1,15 @@
 // Stands in for YouTube during tests, so they need no key or internet.
-let searches = 0;
+const made = new Map();
 global.fetch = async url => {
-  const u = new URL(url), q = u.searchParams.get('q') || '';
+  const u = new URL(url), q = (u.searchParams.get('q') || '').replace(' karaoke', '');
   const reply = (body, status = 200) => new Response(JSON.stringify(body), { status });
   if (u.pathname.endsWith('/search')) {
-    searches++;
-    if (q.startsWith('quota')) return reply({ error: { message: 'quota used up' } }, 403);
-    return reply({ items: [{ id: { videoId: 'aaaaaaaaaaa' }, snippet: { title: `Rock &amp; Roll ${searches}`, channelTitle: 'Tester' } }] });
+    const id = (q.replace(/\W/g, '') + 'aaaaaaaaaaa').slice(0, 11);
+    made.set(id, `Rock &amp; Roll ${q}`);
+    return reply({ items: [{ id: { videoId: id }, snippet: { title: made.get(id), channelTitle: 'Tester' } }] });
   }
-  if (u.pathname.endsWith('/videos')) return reply({ items: [{ id: 'aaaaaaaaaaa', contentDetails: { duration: 'PT1H4M5S' } }] });
-  if (u.pathname === '/results') {
-    const data = { a: [{ videoRenderer: { videoId: 'bbbbbbbbbbb', title: { runs: [{ text: 'From page' }] }, lengthText: { simpleText: '3:00' } } }] };
-    return new Response(`<script>var ytInitialData = ${JSON.stringify(data)};</script>`);
-  }
-  return reply({});
+  if (u.pathname.endsWith('/videos')) return reply({ items: u.searchParams.get('id').split(',').filter(id => id !== 'ggggggggggg').map(id => (
+    { id, status: { embeddable: true }, snippet: { title: made.get(id) || 'Video ' + id, channelTitle: 'Tester' }, contentDetails: { duration: 'PT1H4M5S' } })) });
+  if (u.pathname === '/oembed') return reply({ title: 'Linked ' + new URL(u.searchParams.get('url')).searchParams.get('v'), author_name: 'Tester' });
+  throw new Error('Tests should never ask for ' + url);
 };

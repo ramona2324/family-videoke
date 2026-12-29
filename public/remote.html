@@ -42,6 +42,37 @@ li .code { font-weight:600; color:var(--gold); font-variant-numeric:tabular-nums
 li .btns { display:flex; flex-direction:column; gap:6px; flex:none; }
 .info { padding:20px 0; }
 a { color:var(--gold); }
+header .back { margin:-4px 0 8px; }
+.back { display:inline-flex; align-items:center; min-height:44px; padding:0 14px 0 2px; color:var(--cream); text-decoration:none; }
+.back:before { content:""; width:9px; height:9px; margin:0 10px 0 4px; border:solid var(--gold); border-width:0 0 3px 3px; transform:rotate(45deg); }
+#search + p { font-size:15px; margin-top:8px; color:#c3d1c6; }
+#popular h2 { font-size:17px; margin:24px 0 10px; }
+#popular div { display:flex; flex-wrap:wrap; gap:8px; }
+#popular button { text-align:left; padding:8px 14px; }
+#popular small { display:block; color:#b9cabf; font-size:14px; }
+#more { width:100%; margin-top:16px; }
+#agree { max-width:640px; margin:0 auto; padding:24px 16px; }
+#agree h2 { font-size:22px; margin-bottom:10px; }
+#agree p { margin-bottom:14px; }
+#agree button { width:100%; min-height:50px; }
+@media (max-width:359px) { li { flex-wrap:wrap; } li .btns { flex-direction:row; width:100%; } li .btns button { flex:1; } #controls button { padding:0 6px; } }
+/* sideways phones: keep the songs in view */
+@media (max-height:480px) and (orientation:landscape) { nav { position:static; } }
+/* tablets and laptops: songs on the left, queue always visible on the right */
+@media (min-width:900px) {
+  header, nav, main { max-width:1160px; padding-left:28px; padding-right:28px; }
+  header { padding-top:24px; }
+  #controls { max-width:420px; }
+  nav button { flex:none; min-width:150px; }
+  nav button[data-tab=line] { display:none; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 360px; grid-template-rows:auto 1fr; column-gap:44px; align-items:start; }
+  #who, #find, #book { grid-column:1; }
+  #line, #line[hidden] { display:block !important; grid-column:2; grid-row:1 / span 2; }
+  #line:before { content:"Queue"; display:block; font-size:20px; font-weight:600; }
+  li img { width:120px; height:68px; }
+  li .btns { flex-direction:row; }
+  #line li .btns { flex-direction:column; }
+}
 #toast { position:fixed; left:16px; right:16px; bottom:20px; max-width:608px; margin:0 auto; padding:14px 16px; background:var(--cream); color:var(--deep); border-radius:8px; }
 #toast:empty { display:none; }
 #tools { margin-top:28px; }
@@ -50,12 +81,18 @@ a { color:var(--gold); }
 </head>
 <body>
 <header>
+  <a class="back" hidden>Back</a>
   <div id="house"></div>
   <div id="label">Connecting…</div>
   <div id="title"></div>
   <p id="noScreen" hidden>No big screen is on. Open the videoke on the TV and press <b>Start the videoke</b>.</p>
   <div id="controls"><button id="pause">Pause</button><button id="restart">Restart</button><button id="skip">Skip</button></div>
 </header>
+<section id="agree" hidden>
+  <h2>Before you sing</h2>
+  <p>This videoke plays songs from YouTube. By continuing, you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
+  <button class="go">Agree and continue</button>
+</section>
 <nav role="tablist">
   <button role="tab" data-tab="find">Search</button>
   <button role="tab" data-tab="book">Songbook</button>
@@ -64,8 +101,11 @@ a { color:var(--gold); }
 <main>
   <div id="who"><label for="name">Who’s singing?</label><input id="name" maxlength="24" autocomplete="off" placeholder="Your name"></div>
   <section id="find">
-    <form id="search"><input id="q" type="search" aria-label="Song or artist" placeholder="Song or artist" enterkeyhint="search"><button class="go">Search</button></form>
+    <form id="search"><input id="q" type="search" aria-label="Song, artist or YouTube link" placeholder="Song, artist or YouTube link" enterkeyhint="search"><button class="go">Search</button></form>
+    <p>You can also paste a YouTube link here.</p>
+    <div id="popular"><h2>Popular videoke songs</h2><div></div></div>
     <ul id="results"></ul>
+    <button id="more" hidden>Search YouTube for more</button>
   </section>
   <section id="book" hidden>
     <input id="filter" type="search" aria-label="Song number or title" placeholder="Song number or title" autocomplete="off">

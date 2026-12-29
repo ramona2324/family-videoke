@@ -10,7 +10,7 @@ const MAX_SCREENS = 60;
 const VIDEO_ID = /^[\w-]{11}$/;
 
 const text = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
-const fail = msg => { throw Object.assign(new Error(msg), { user: true }); };
+const fail = (msg, extra) => { throw Object.assign(new Error(msg), { user: true, extra }); };
 
 function rollScore() { // for fun only: mostly 80s and 90s, sometimes a perfect 100
   if (Math.random() < 0.08) return 100;
@@ -19,10 +19,11 @@ function rollScore() { // for fun only: mostly 80s and 90s, sometimes a perfect 
 
 class Room {
   // files: optional { scan() -> list of video paths } for songs stored on this PC
+  // picked: told when someone picks a YouTube song; returns its real title if known
   // extra: function returning more details for the screens, such as the address
-  constructor({ file, code = '', name = '', files = null, extra = () => ({}) }) {
-    Object.assign(this, { file, code, files, extra });
-    this.store = { name, nextCode: 1001, nextQid: 1, songs: [], queue: [] };
+  constructor({ file, code = '', name = '', family = '', files = null, picked = () => null, extra = () => ({}) }) {
+    Object.assign(this, { file, code, files, picked, extra });
+    this.store = { name, family, lastUsed: Date.now(), nextCode: 1001, nextQid: 1, songs: [], queue: [] };
     this.state = { current: null, phase: 'idle', paused: false, restarts: 0, score: null, notice: null, preview: null };
     this.timer = null;
     this.previewTimer = null;
@@ -50,6 +51,12 @@ class Room {
     fs.renameSync(this.file + '.tmp', this.file);
   }
 
+  touch() { // remember that this house is still in use
+    if (Date.now() - this.store.lastUsed < 12 * 60 * 60 * 1000) return;
+    this.store.lastUsed = Date.now();
+    this.save();
+  }
+
   // ---------- songbook ----------
   scan() {
     if (!this.files) return;
@@ -64,6 +71,13 @@ class Room {
     }
     this.available = new Set(found);
     if (changed) this.save();
+  }
+  renew(id, title) { // YouTube changed a saved song's title, or removed it (null)
+    const s = this.store.songs.find(x => x.id === id);
+    if (!s || s.title === title) return;
+    if (title) s.title = text(title, 160) || s.title;
+    else this.store.songs = this.store.songs.filter(x => x !== s);
+    this.save();
   }
   playable(s) { return s.type === 'yt' || this.available.has(s.file); }
   library() {
@@ -84,6 +98,7 @@ class Room {
     if (this.screens.size >= MAX_SCREENS) return false;
     // X-Accel-Buffering stops online hosts from holding updates back
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
+    this.touch();
     this.screens.add(res);
     if (big) this.bigScreens.add(res);
     res.on('close', () => {
@@ -94,6 +109,8 @@ class Room {
     if (big) this.broadcast(); else res.write('data: ' + this.snapshot() + '\n\n');
     return true;
   }
+
+  close() { clearTimeout(this.timer); clearTimeout(this.previewTimer); }
 
   // ---------- singing ----------
   next() {
@@ -110,6 +127,7 @@ class Room {
   }
   act(a) {
     if (!a || !Object.hasOwn(actions, a.type)) fail('Unknown action');
+    this.touch();
     const out = actions[a.type].call(this, a) || {};
     this.broadcast();
     return out;
@@ -126,7 +144,7 @@ const actions = {
       if (!song) fail('No song has number ' + text(a.code, 8) + '.');
     } else {
       if (!VIDEO_ID.test(a.id || '')) fail('That is not a YouTube video.');
-      song = { type: 'yt', id: a.id, title: text(a.title, 160) || 'YouTube song' };
+      song = { type: 'yt', id: a.id, title: text(this.picked(a.id) || a.title, 160) || 'YouTube song' };
     }
     const { type, id, title, code } = song;
     this.store.queue.push({ qid: this.store.nextQid++, type, id, title, code, singer: text(a.singer, 24) });
@@ -156,7 +174,7 @@ const actions = {
     let s = this.store.songs.find(x => x.id === a.id);
     if (!s) {
       if (this.store.songs.length >= MAX_SONGS) fail('The songbook is full.');
-      s = { code: this.store.nextCode++, type: 'yt', id: a.id, title: text(a.title, 160) || 'YouTube song' };
+      s = { code: this.store.nextCode++, type: 'yt', id: a.id, title: text(this.picked(a.id) || a.title, 160) || 'YouTube song' };
       this.store.songs.push(s); this.save();
     }
     return { code: s.code };

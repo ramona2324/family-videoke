@@ -18,7 +18,7 @@
       <p id="house"></p>
       <p id="idleText">Pick a song to start singing.</p>
       <div id="join"><img id="bigqr" alt="QR code for the phone remote"><div><b>Scan to choose songs</b><span class="url"></span><span class="hint"></span></div></div>
-      <button id="tryCountdown">Preview the New Year countdown</button>
+      <div id="idleButtons"><button id="tryCountdown">Preview the New Year countdown</button><a class="back" hidden>Back</a></div>
     </div>
   </section>
 
@@ -45,7 +45,9 @@
   <div id="nyText"><p></p><div id="nyBig"></div></div>
 </section>
 
-<section id="gate"><button id="start">Start the videoke</button><p>Turns on the sound and fills the screen.</p></section>
+<section id="gate"><button id="start">Start the videoke</button><p>Turns on the sound and fills the screen.</p>
+  <p id="legal" hidden>By starting, you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
+  <a class="back" hidden>Back</a></section>
 <script src="/shared.js"></script>
 <script src="/tv.js"></script>
 </body>

@@ -19,40 +19,92 @@
 
     <section id="start">
       <div id="mine" hidden>
-        <h2>Your houses</h2>
-        <ul id="houses"></ul>
+        <h2>Houses on this device</h2>
+        <ul class="houses" id="houses"></ul>
       </div>
-      <h2 id="startTitle">Which house are you singing in?</h2>
-      <a class="choice" id="toJoin" href="#join"><b>Join a house</b><span>It’s already set up, and you have its house code.</span></a>
-      <a class="choice" id="toNew" href="#new"><b>Set up a new house</b><span>Your home’s first time. You need the family code.</span></a>
+      <h2 id="startTitle">Let’s sing!</h2>
+      <a class="choice" id="toFamily" href="#family" hidden><b></b><span>See your family’s houses, or add another one.</span></a>
+      <a class="choice" id="toJoin" href="#join"><b>Use a house code</b><span>You’re singing in a house that’s already set up.</span></a>
+      <a class="choice" id="toSignin" href="#signin"><b>Open my family</b><span>You have a family name and family code.</span></a>
+      <a class="choice" id="toCreate" href="#create"><b>Start a new family</b><span>First time here? Make up your own family code.</span></a>
     </section>
 
     <section id="join" hidden>
       <a class="back" href="#">Back</a>
-      <h2>Join a house</h2>
+      <h2>Use a house code</h2>
       <form id="joinForm">
         <label for="code">House code</label>
         <input id="code" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="codeHelp">
         <p class="help" id="codeHelp">6 letters and numbers, shown on that house’s big screen. On a phone, you can scan the QR code there instead.</p>
-        <p class="error" id="joinError" role="alert"></p>
+        <p class="error" role="alert"></p>
         <button class="go">Continue</button>
       </form>
     </section>
 
-    <section id="new" hidden>
+    <section id="signin" hidden>
       <a class="back" href="#">Back</a>
-      <h2>Set up a new house</h2>
-      <form id="newForm">
-        <label for="name">House name</label>
-        <input id="name" maxlength="30" autocomplete="off" placeholder="Lola’s house">
-        <div id="family" hidden>
-          <label for="familyCode">Family code</label>
-          <input id="familyCode" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="familyHelp">
-          <p class="help" id="familyHelp">The secret word from whoever sent you this link.</p>
-        </div>
-        <p class="error" id="newError" role="alert"></p>
-        <button class="go">Set up house</button>
+      <h2>Open my family</h2>
+      <form id="signinForm">
+        <label for="inName">Family name</label>
+        <input id="inName" maxlength="40" autocomplete="off" spellcheck="false">
+        <label for="inCode">Family code</label>
+        <input id="inCode" maxlength="100" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="inHelp">
+        <p class="help" id="inHelp">Ask the relative who started your family for both. Capital letters don’t matter.</p>
+        <p class="error" role="alert"></p>
+        <button class="go">Open family</button>
+        <p class="legal">By continuing, you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
       </form>
+    </section>
+
+    <section id="create" hidden>
+      <a class="back" href="#">Back</a>
+      <h2>Start a new family</h2>
+      <form id="createForm">
+        <label for="newName">Family name</label>
+        <input id="newName" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Dela Cruz of Batangas">
+        <label for="newCode">Make up a family code</label>
+        <input id="newCode" maxlength="100" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="newHelp">
+        <p class="help" id="newHelp">At least 6 characters. Write it down: relatives need it to add their houses, and it can’t be shown again. Don’t reuse a password.</p>
+        <div id="invited" hidden>
+          <label for="invite">Invite code</label>
+          <input id="invite" maxlength="100" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="inviteHelp">
+          <p class="help" id="inviteHelp">New families need an invite for now. Ask the person who sent you this link.</p>
+        </div>
+        <p class="error" role="alert"></p>
+        <button class="go">Start family</button>
+        <p class="legal">By continuing, you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
+      </form>
+    </section>
+
+    <section id="family" hidden>
+      <a class="back" href="#">Back</a>
+      <h2 id="familyTitle"></h2>
+      <p class="help" id="familyHelp"></p>
+      <ul class="houses" id="familyHouses"></ul>
+      <p class="error" id="familyError" role="alert"></p>
+      <a class="choice" id="toHouse" href="#house"><b>Add a house</b><span>For each home that will sing.</span></a>
+      <button type="button" id="signout">Sign out on this device</button>
+    </section>
+
+    <section id="house" hidden>
+      <a class="back" href="#family">Back</a>
+      <h2>Add a house</h2>
+      <form id="houseForm">
+        <label for="houseName">House name</label>
+        <input id="houseName" maxlength="30" autocomplete="off" placeholder="Lola’s house">
+        <p class="error" role="alert"></p>
+        <button class="go">Add house</button>
+      </form>
+      <details>
+        <summary>Already have a house code?</summary>
+        <form id="claimForm">
+          <p class="help">Bring in a house that was set up before families existed. It keeps its code and songbook.</p>
+          <label for="claimCode">House code</label>
+          <input id="claimCode" class="housecode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <p class="error" role="alert"></p>
+          <button class="go">Bring it in</button>
+        </form>
+      </details>
     </section>
 
     <section id="device" hidden>
@@ -64,6 +116,8 @@
       <a class="choice" id="asScreen"><b>Big screen</b><span>Shows the lyrics and plays the music. Best on a TV, laptop or tablet.</span></a>
       <a class="choice" id="asPhone"><b>Song picker</b><span>Search, add and skip songs. Best on a phone.</span></a>
     </section>
+
+    <footer><a href="/terms">Terms</a><a href="/privacy">Privacy</a></footer>
   </main>
 </div>
 <script src="/shared.js"></script>

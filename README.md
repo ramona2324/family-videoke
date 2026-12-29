@@ -26,6 +26,8 @@ It needs a Windows PC with [Node.js](https://nodejs.org) (LTS version). There is
 - **Phone:** join the same Wi-Fi and scan the QR code.
 - **PC keyboard:** type a song number and press Enter. Space pauses, N skips, F switches full screen.
 - **Your own videos:** put MP4 or WebM files in the `songs` folder, which appears after the first start. Each one gets a number. These play without internet.
+- **YouTube link:** in YouTube, tap Share, then Copy link, and paste it into the search box. This works without a Google key.
+- **Search:** needs a free Google key for the YouTube Data API v3. Save it in a file named `youtube-key.txt` inside the `data` folder, then restart. Never share that file.
 - **Songbook:** tap Save on a search result to give it a number. Open `/songbook` to print the list.
 
 ## New Year
@@ -33,34 +35,56 @@ The countdown takes over the big screen at 11:59 PM on December 31, using this P
 
 ## If something goes wrong
 - **Phones can't open the page:** check they're on the same Wi-Fi, not mobile data or a guest network. Then run **Allow Phones.bat** again.
-- **Search stops working:** it reads YouTube's normal search page, so a YouTube change can break it. Saved songs and your own files still work.
+- **Search stops working:** Google allows 100 new searches a day. Paste a YouTube link, or use the Songbook or your own files.
 - **Ads:** YouTube may show ads. Use the mouse to skip them.
 
 The score is random and just for fun.
 
-## Online version: a room for each house
-For relatives without a PC. Each house gets its own code, queue, songbook and scores. They need a screen (smart TV, tablet or phone) and another phone to choose songs. It plays YouTube songs only.
+## Online version: families and houses
+For relatives without a PC. Each family has its own name, a code they make up themselves, and its own houses. Each house gets its own code, queue, songbook and scores. A house needs a screen (smart TV, laptop, tablet or phone) and a phone to choose songs. It plays YouTube songs only.
 
-This version isn't hosted anywhere yet. To try it on one PC, run `npm start` and open `http://localhost:7464`.
+To try it on one PC, run `npm start` and open `http://localhost:7464`.
 
-1. On the screen everyone will watch, open the link and choose **Set up a new house**. Then choose **Big screen** and press **Start the videoke**.
-2. On a phone, scan the QR code. Or open the link, choose **Join a house** and type the house code.
-3. Next time, the house is listed under **Your houses** on the same device.
+1. **Start a new family:** choose a family name and make up a family code. Share both with your relatives.
+2. **Add a house** for each home. Relatives choose **Open my family** and type the family name and code first.
+3. On the screen everyone will watch, choose the house, then **Big screen**, and press **Start the videoke**.
+4. On a phone, scan the QR code, or choose **Use a house code**.
 
-Anyone who has a house code can control that house, so share it only with people singing there. The New Year countdown follows the time zone of each big screen.
+Anyone with a house code can control that house, and anyone with the family name and code can see and add houses. The New Year countdown follows the time zone of each big screen.
 
-Settings for the host (environment variables):
+**Houses made before families existed** keep working with their house code. To move one into a family, open **Add a house**, then **Already have a house code?**
+
+### How searching stays within Google's limit
+Google allows 100 new searches a day for the whole site. To need fewer, the site remembers results for up to 29 days, first offers songs other families found and picked, and accepts pasted YouTube links, which don't count as searches.
+
+### Settings for the host (environment variables)
 
 | Name | What it does |
 |---|---|
-| `FAMILY_CODE` | Word needed to set up a new house. Always set this online. |
-| `YOUTUBE_API_KEY` | Google key for YouTube's official search, 100 searches a day by default, shared by all houses. |
-| `HOUSE_SEARCHES` | New searches each house can make in a day. Default 40. |
-| `MAX_HOUSES` | Default 100. |
+| `INVITE_CODE` | Word needed to start a new family. Remove it to open the site to everyone. The older name `FAMILY_CODE` also works. |
+| `YOUTUBE_API_KEY` | Google key for YouTube's official search. Without it, only pasted links and songbooks work. |
+| `MY_FAMILY` | Your family's name. Some searches are kept for it each day. |
+| `RESERVED_SEARCHES` | How many. Default 30. Only used with `MY_FAMILY`. |
+| `FAMILY_SEARCHES` | New searches each family can make in a day. Default 20. |
+| `DAILY_SEARCHES` | Google's limit for your key. Default 100. |
+| `CONTACT_EMAIL` | Shown on the privacy page. Set this before opening the site to everyone. |
+| `CLEANUP_DAYS` | Houses nobody opens for this long are deleted. Default 180. |
+| `FAMILY_HOUSES`, `MAX_FAMILIES` | Default 20 houses in a family, and 1000 families. |
 | `PUBLIC_URL` | The site's address, only if the QR code shows the wrong one. |
-| `DATA_DIR` | Where houses and songbooks are saved. The host must keep this folder after a restart, or every house is lost. |
+| `DATA_DIR` | Where everything is saved. The host must keep this folder after a restart, or every family is lost. |
 
-Never put the real family code or Google key in this repo.
+Never put real codes or the Google key in this repo.
+
+### Forgotten family codes
+Codes are stored scrambled, so nobody can look them up. Run these where the data is saved, then restart the site:
+
+```
+node tools/family.js list
+node tools/family.js reset "Family name" "new family code"
+node tools/family.js delete "Family name" --yes
+```
+
+Before resetting a code, make sure the person asking really belongs to that family.
 
 ## For developers
 `npm test` checks both versions. It needs no internet or key.

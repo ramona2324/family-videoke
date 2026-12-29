@@ -16,18 +16,20 @@ header p { color:var(--soft); }
 .choice span { color:var(--soft); }
 .choice:after { content:""; position:absolute; right:22px; top:50%; width:10px; height:10px; margin-top:-6px; border:solid var(--gold); border-width:3px 3px 0 0; transform:rotate(45deg); }
 .choice:hover, .choice.pick { border-color:var(--gold); }
-.back { display:inline-block; padding:10px 14px 10px 0; margin-bottom:8px; color:var(--gold); }
+.back { display:inline-flex; align-items:center; min-height:48px; padding:0 18px 0 6px; margin-bottom:12px; color:inherit; text-decoration:none; border-radius:8px; }
+.back:before { content:""; width:10px; height:10px; margin:0 12px 0 4px; border:solid var(--gold); border-width:0 0 3px 3px; transform:rotate(45deg); }
+.back:hover { text-decoration:underline; }
 
 #mine { margin-bottom:32px; }
-#houses { list-style:none; padding:0; }
-#houses li { display:flex; align-items:stretch; margin-bottom:12px; }
-#houses .choice { flex:1; min-width:0; margin:0; overflow-wrap:anywhere; }
-#houses button { flex:none; margin:0 0 0 8px; }
+.houses { list-style:none; padding:0; }
+.houses li { display:flex; align-items:stretch; margin-bottom:12px; }
+.houses .choice { flex:1; min-width:0; margin:0; overflow-wrap:anywhere; }
+.houses button { flex:none; margin:0 0 0 8px; }
 
 label { display:block; margin:18px 0 6px; font-weight:600; }
 input { width:100%; min-height:54px; padding:0 16px; font:inherit; color:inherit; background:var(--deep); border:1px solid var(--line); border-radius:8px; }
 input::placeholder { color:#a9bbb0; }
-#code { text-transform:uppercase; font-size:30px; font-weight:700; letter-spacing:.18em; min-height:66px; }
+#code, .housecode { text-transform:uppercase; font-size:30px; font-weight:700; letter-spacing:.18em; min-height:66px; }
 .help { color:var(--soft); font-size:16px; margin-top:8px; }
 button { font:inherit; color:inherit; min-height:54px; padding:0 18px; border:1px solid var(--line); border-radius:8px; background:none; cursor:pointer; }
 button.go { width:100%; margin-top:22px; font-weight:700; color:var(--deep); background:var(--gold); border-color:var(--gold); }
@@ -35,6 +37,16 @@ button.sure { background:var(--red); border-color:var(--red); color:var(--deep);
 button:disabled { opacity:.55; }
 a:focus-visible, button:focus-visible, input:focus-visible { outline:4px solid var(--gold); outline-offset:3px; }
 button.go:focus-visible { outline-color:var(--cream); }
+.legal { margin-top:14px; font-size:16px; color:var(--soft); }
+.legal a, .help a, article a:not(.back), footer a { color:var(--gold); }
+#familyTitle { margin-bottom:4px; overflow-wrap:anywhere; } #familyHelp { margin:0 0 16px; }
+#signout { margin-top:12px; }
+details { margin-top:32px; border-top:1px solid var(--line); padding-top:8px; }
+summary { min-height:48px; line-height:48px; cursor:pointer; }
+footer { margin-top:28px; font-size:16px; } footer a { display:inline-block; padding:10px 20px 10px 0; }
+article { max-width:720px; margin:0 auto; padding:24px 20px 64px; }
+article h1 { margin-bottom:16px; } article h2 { font-size:21px; margin:28px 0 8px; }
+article ul { padding-left:22px; } article li { margin-bottom:8px; } article p + p { margin-top:12px; }
 .error { color:var(--red); margin-top:12px; }
 .error:empty { display:none; }
 #missing { margin:0 0 20px; }
@@ -50,5 +62,6 @@ button.go:focus-visible { outline-color:var(--cream); }
   #lantern { width:100%; max-width:330px; height:330px; margin:0 0 28px; }
   h1 { font-size:58px; }
 }
-@media (min-width:1500px) { body { font-size:24px; } #page { max-width:1500px; } h1 { font-size:84px; } h2 { font-size:34px; } h3 { font-size:24px; } .choice b { font-size:28px; } .help { font-size:21px; } #lantern { max-width:440px; height:440px; } input, button { min-height:68px; } }
+@media (max-width:359px) { .houses li { flex-wrap:wrap; } .houses .choice { flex:1 1 100%; } .houses button { margin:8px 0 0; } }
+@media (min-width:1500px) { body { font-size:24px; } .help, .legal, footer { font-size:21px; } article { max-width:960px; } article h1 { font-size:60px; } article h2 { font-size:28px; } #page { max-width:1500px; } h1 { font-size:84px; } h2 { font-size:34px; } h3 { font-size:24px; } .choice b { font-size:28px; } #lantern { max-width:440px; height:440px; } input, button { min-height:68px; } }
 @media (min-width:900px) and (max-height:560px) { #lantern { height:200px; margin-bottom:16px; } h1 { font-size:44px; } }

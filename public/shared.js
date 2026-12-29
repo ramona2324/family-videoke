@@ -26,6 +26,18 @@
     return out;
   };
 
+  // Goes to the page they came from, or up one level if this page was opened directly (a QR code, a bookmark).
+  window.backTo = function (link, up) {
+    link.href = up;
+    link.onclick = function (e) {
+      if (document.referrer.indexOf(location.origin + '/') !== 0 || history.length < 2) return;
+      e.preventDefault(); history.back();
+    };
+  };
+  window.agreed = function (yes) { // terms and privacy, asked once on each device
+    try { if (yes) localStorage.setItem('agreed', '1'); return localStorage.getItem('agreed') === '1'; } catch (e) { return !!yes; }
+  };
+
   // Houses opened on this device, newest first. Kept in this browser only.
   window.myHouses = function () {
     try {

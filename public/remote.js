@@ -48,22 +48,35 @@ function tab(name) {
 for (const b of document.querySelectorAll('nav button')) b.onclick = () => tab(b.dataset.tab);
 
 // ---------- search ----------
+const POPULAR = [
+  ['Anak', 'Freddie Aguilar'], ['Ako’y Sa’yo at Ika’y Akin Lamang', 'First Circle'], ['Buwan', 'Juan Karlos'], ['Tadhana', 'Up Dharma Down'],
+  ['Hawak Kamay', 'Yeng Constantino'], ['Harana', 'Parokya ni Edgar'], ['Ang Huling El Bimbo', 'Eraserheads'], ['Tatsulok', 'Bamboo'],
+  ['Kahit Maputi Na ang Buhok Ko', 'Rey Valera'], ['Dancing Queen', 'ABBA'], ['I Will Survive', 'Gloria Gaynor'], ['Total Eclipse of the Heart', 'Bonnie Tyler'],
+  ['Sweet Caroline', 'Neil Diamond'], ['Bohemian Rhapsody', 'Queen'], ['Dance with My Father', 'Luther Vandross'], ['Christmas in Our Hearts', 'Jose Mari Chan'],
+];
+$('popular').lastElementChild.append(...POPULAR.map(([title, artist]) => {
+  const b = el('button', { type: 'button' }, title, el('small', { textContent: artist }));
+  b.onclick = () => { $('q').value = title + ' ' + artist; search(); };
+  return b;
+}));
+
 let searchNo = 0;
-$('search').onsubmit = async e => {
-  e.preventDefault();
-  const q = $('q').value.trim();
-  if (!q) return;
+async function search(more) {
+  const q = $('q').value.trim(), list = $('results'), mine = ++searchNo;
+  $('popular').hidden = !!q || !!(s && s.noSearch); $('more').hidden = true;
+  if (!q) return list.replaceChildren();
   $('q').blur();
-  const mine = ++searchNo, list = $('results');
   list.replaceChildren(el('li', { className: 'info', textContent: 'Searching…' }));
-  let rows, err;
+  let out = {};
   try {
-    const r = await fetch(BASE + '/api/search?q=' + encodeURIComponent(q));
-    rows = await r.json();
-    if (!r.ok) err = rows.error;
-  } catch (x) { err = AWAY; }
+    const r = await fetch(BASE + '/api/search?q=' + encodeURIComponent(q) + (more ? '&more' : ''));
+    out = await r.json();
+  } catch (x) { out = { error: AWAY }; }
   if (mine !== searchNo) return;
-  if (err || !rows.length) return list.replaceChildren(el('li', { className: 'info', textContent: err || 'No karaoke videos found. Try the song title and the artist.' }));
+  const rows = out.songs || [];
+  $('more').hidden = !out.more;
+  if (out.resetsAt) out.error += ' New searches start again at ' + new Date(out.resetsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.';
+  if (out.error || !rows.length) return list.replaceChildren(el('li', { className: 'info', textContent: out.error || 'No karaoke videos found. Try the song title and the artist.' }));
   list.replaceChildren(...rows.map(v => {
     const go = el('button', { className: 'go', textContent: 'Add' });
     go.onclick = () => add({ id: v.id, title: v.title }, go);
@@ -75,7 +88,10 @@ $('search').onsubmit = async e => {
     return el('li', {}, el('img', { src: `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`, alt: '', loading: 'lazy' }),
       el('div', { className: 't' }, v.title, el('small', { textContent: [v.length, v.channel].filter(Boolean).join(', ') })), el('div', { className: 'btns' }, go, keep));
   }));
-};
+}
+$('search').onsubmit = e => { e.preventDefault(); search(); };
+$('q').oninput = () => { if (!$('q').value.trim()) search(); }; // cleared: show the popular songs again
+$('more').onclick = () => search(true);
 
 // ---------- songbook ----------
 async function loadSongs() {
@@ -105,6 +121,7 @@ function draw() {
   $('label').textContent = s.phase === 'score' ? `Score: ${s.score}` : s.paused ? 'Paused' : c ? (c.singer ? 'Now singing: ' + c.singer : 'Now singing') : 'Nobody is singing';
   $('title').textContent = c ? c.title : 'Add a song to start';
   $('controls').hidden = !c;
+  if (s.noSearch) $('popular').hidden = true;
   $('noScreen').hidden = s.bigScreens > 0;
   $('preview').textContent = s.preview ? 'Stop the countdown preview' : 'Preview the New Year countdown';
   $('pause').textContent = s.paused ? 'Play' : 'Pause';
@@ -135,5 +152,12 @@ es.onmessage = e => { s = JSON.parse(e.data); if (BASE) rememberHouse(s.code, s.
 es.onerror = () => { $('label').textContent = es.readyState === 2 ? 'Connection lost. Reload the page.' : 'Reconnecting…'; };
 if (BASE) {
   document.querySelector('#book a').href = BASE + '/songbook';
+  const back = document.querySelector('header .back');
+  back.hidden = false; backTo(back, '/');
+  const gate = on => { $('agree').hidden = !on; document.querySelector('nav').hidden = document.querySelector('main').hidden = on; };
+  gate(!agreed());
+  $('agree').querySelector('button').onclick = () => { agreed(true); gate(false); };
 }
+const wide = matchMedia('(min-width:900px)'); // there the queue is always in view, so it has no tab
+wide.onchange = () => { if (wide.matches && !$('line').hidden) tab('find'); };
 tab('find');
