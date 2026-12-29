@@ -225,7 +225,7 @@ async function roomRequest(req, res, room, p, url) {
     catch (e) {
       if (e.user) throw e;
       console.log('Search problem: ' + e.message);
-      return json(res, 502, { error: 'YouTube isn’t answering right now. Try again in a minute, or pick from the Songbook.' });
+      return json(res, 502, { error: 'YouTube isn’t answering right now. Try again in a minute, paste a YouTube link, or pick from the Songbook.' });
     }
   }
   if (p === '/qr.svg') {

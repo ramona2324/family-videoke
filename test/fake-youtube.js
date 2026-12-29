@@ -3,6 +3,8 @@ const made = new Map();
 global.fetch = async url => {
   const u = new URL(url), q = (u.searchParams.get('q') || '').replace(' karaoke', '');
   const reply = (body, status = 200) => new Response(JSON.stringify(body), { status });
+  if (u.searchParams.get('key') === 'broken') return reply({ error: { message: 'API key not valid' } }, 400);
+  if (u.pathname === '/oembed' && u.searchParams.get('url').endsWith('ggggggggggg')) return reply({}, 401); // not allowed outside YouTube
   if (u.pathname.endsWith('/search')) {
     const id = (q.replace(/\W/g, '') + 'aaaaaaaaaaa').slice(0, 11);
     made.set(id, `Rock &amp; Roll ${q}`);

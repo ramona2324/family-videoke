@@ -172,9 +172,12 @@ function readLink(input) { // -> video ID, '' for a YouTube link without a video
 }
 async function fromLink(id) {
   if (data.videos[id]) return show(id);
-  let song;
-  if (key) song = (await details([id]))[0];
-  else {
+  let song, asked = false;
+  if (key) {
+    try { song = (await details([id]))[0]; asked = true; }
+    catch (e) { console.log('Google key problem, using the public link lookup: ' + e.message); }
+  }
+  if (!asked) { // needs no key, so links keep working if the key ever stops
     const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id), wait(8000));
     if (r.ok) { const v = await r.json(); song = { id, title: v.title, channel: v.author_name, length: '' }; }
     else if (r.status >= 500) throw new Error('YouTube status ' + r.status);

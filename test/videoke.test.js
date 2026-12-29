@@ -223,3 +223,13 @@ test('the home version still works without a code', async () => {
   assert.match((await find(HOME, 'anak')).error, /Google key/); // never reads YouTube's own pages
   assert.equal((await find(HOME, 'https://youtu.be/ccccccccccc')).songs[0].title, 'Linked ccccccccccc');
 });
+
+test('pasted links still work when the Google key stops working', async () => {
+  const base = 'http://localhost:7483';
+  await start(7483, [], { YOUTUBE_API_KEY: 'broken' });
+  const r = await find(base, 'https://youtu.be/ccccccccccc');
+  assert.deepEqual([r.status, r.songs && r.songs[0].title], [200, 'Linked ccccccccccc']);
+  assert.match((await find(base, 'https://youtu.be/ggggggggggg')).error, /can’t be played/);
+  const s = await find(base, 'anak');
+  assert.equal(s.status, 502); assert.match(s.error, /paste a YouTube link/);
+});
