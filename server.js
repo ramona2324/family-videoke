@@ -21,9 +21,6 @@ const PAGE_TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; cha
 const VIDEO_TYPES = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/mp4', '.mkv': 'video/x-matroska' };
 
 // Online settings
-// While INVITE_CODE is set, only people who have it can create a family. Remove it to open the site to everyone.
-// (FAMILY_CODE is its older name and still works.)
-const INVITE_CODE = process.env.INVITE_CODE || process.env.FAMILY_CODE || '';
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, ''); // e.g. https://my-videoke.example.com
 const MAX_FAMILIES = Number(process.env.MAX_FAMILIES) || 1000;
 const FAMILY_HOUSES = Number(process.env.FAMILY_HOUSES) || 20;
@@ -248,8 +245,6 @@ async function familyRequest(req, res, p) {
   if (req.method === 'POST' && p === '/api/family') {
     const a = await readJson(req);
     if (!allow('new ' + who, 20, HOUR)) return tooMany();
-    const same = (x, y) => crypto.timingSafeEqual(...[x, y].map(v => crypto.createHash('sha256').update(text(v, 100).toLowerCase()).digest()));
-    if (INVITE_CODE && !same(a.invite, INVITE_CODE)) fail('That invite code isn’t right. Ask the person who sent you the link.');
     const { family, token } = await families.create(a.name, a.code);
     return json(res, 200, { token, name: family.name });
   }
@@ -289,7 +284,6 @@ async function familyRequest(req, res, p) {
 async function onlineRequest(req, res, p, url) {
   if (p === '/healthz') return json(res, 200, { ok: true });
   if (p === '/' && req.method !== 'POST') return sendPage(res, 'house.html');
-  if (p === '/api/online') return json(res, 200, { needsInvite: !!INVITE_CODE });
   if (p.startsWith('/api/family')) return familyRequest(req, res, p);
   if (req.method !== 'POST' && (p === '/privacy' || p === '/terms')) return sendPage(res, p.slice(1) + '.html');
   const m = /^\/r\/([^/]+)(\/.*)?$/.exec(p);
@@ -333,7 +327,6 @@ server.listen(PORT, () => {
   setInterval(() => { if (home) home.ping(); for (const r of houses.values()) r.ping(); }, 20000);
   if (ONLINE) {
     console.log(`\nONLINE VIDEOKE IS ON (port ${PORT})\nFamilies: ${families.all.size}\nHouses: ${houses.size}\nYouTube search: ${songSearch.ready ? 'official key' : 'off (no YOUTUBE_API_KEY set)'}`);
-    console.log(INVITE_CODE ? 'New families: only with the invite code' : 'New families: open to everyone');
     if (!CONTACT_EMAIL) console.log('Note: CONTACT_EMAIL is not set, so the privacy page has no email address on it.');
     cleanUp();
     setInterval(cleanUp, DAY);

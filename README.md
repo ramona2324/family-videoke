@@ -61,13 +61,12 @@ Google allows 100 new searches a day for the whole site. To need fewer, the site
 
 | Name | What it does |
 |---|---|
-| `INVITE_CODE` | Word needed to start a new family. Remove it to open the site to everyone. The older name `FAMILY_CODE` also works. |
 | `YOUTUBE_API_KEY` | Google key for YouTube's official search. Without it, only pasted links and songbooks work. |
 | `MY_FAMILY` | Your family's name. Some searches are kept for it each day. |
 | `RESERVED_SEARCHES` | How many. Default 30. Only used with `MY_FAMILY`. |
 | `FAMILY_SEARCHES` | New searches each family can make in a day. Default 20. |
 | `DAILY_SEARCHES` | Google's limit for your key. Default 100. |
-| `CONTACT_EMAIL` | Shown on the privacy page. Set this before opening the site to everyone. |
+| `CONTACT_EMAIL` | Shown on the privacy page. Set this, because anyone with the link can start a family. |
 | `CLEANUP_DAYS` | Houses nobody opens for this long are deleted. Default 180. |
 | `FAMILY_HOUSES`, `MAX_FAMILIES` | Default 20 houses in a family, and 1000 families. |
 | `PUBLIC_URL` | The site's address, only if the QR code shows the wrong one. |

@@ -160,8 +160,8 @@
     if (!$('newName').value.trim()) return wrong('Give your family a name.', 'newName');
     if ($('newCode').value.trim().length < 6) return wrong('Make the family code at least 6 characters long.', 'newCode');
     busy();
-    call('POST', '/api/family', { name: $('newName').value, code: $('newCode').value, invite: $('invite').value }, function (status, r) {
-      if (!r.token) return wrong(r.error, /invite/.test(r.error) ? 'invite' : /family code/.test(r.error) ? 'newCode' : 'newName');
+    call('POST', '/api/family', { name: $('newName').value, code: $('newCode').value }, function (status, r) {
+      if (!r.token) return wrong(r.error, /family code/.test(r.error) ? 'newCode' : 'newName');
       done(); window.agreed(true); keep(r); swap('family');
     });
   });
@@ -184,7 +184,6 @@
     });
   });
 
-  call('GET', '/api/online', null, function (status, r) { $('invited').hidden = !r.needsInvite; });
   var tried = /^\/r\/([^\/]+)/.exec(location.pathname), missing = '';
   if (tried) {
     missing = 'No house has the code ' + clean(tried[1]).slice(0, 8) + '. Check it on the big screen.';

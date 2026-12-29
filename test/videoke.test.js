@@ -27,10 +27,10 @@ async function state(base) {
 }
 
 const ON = 'http://localhost:7481', HOME = 'http://localhost:7482';
-const env = { FAMILY_CODE: 'Salu Salo', YOUTUBE_API_KEY: 'test', FAMILY_SEARCHES: '4', FAMILY_HOUSES: '3', MY_FAMILY: 'Cruz', DAILY_SEARCHES: '11', RESERVED_SEARCHES: '3', CONTACT_EMAIL: 'help@example.com' };
+const env = { FAMILY_CODE: 'old setting, ignored', YOUTUBE_API_KEY: 'test', FAMILY_SEARCHES: '4', FAMILY_HOUSES: '3', MY_FAMILY: 'Cruz', DAILY_SEARCHES: '11', RESERVED_SEARCHES: '3', CONTACT_EMAIL: 'help@example.com' };
 let online, A, B, cruz, reyes;
 let ip = 0;
-const family = (name, code, extra) => post(ON + '/api/family', { name, code, invite: 'salu salo', ...extra }, { 'X-Forwarded-For': '198.51.100.' + ++ip });
+const family = (name, code) => post(ON + '/api/family', { name, code }, { 'X-Forwarded-For': '198.51.100.' + ++ip });
 const signIn = (name, code, from = '198.51.100.200') => post(ON + '/api/family/signin', { name, code }, { 'X-Forwarded-For': from });
 const as = (token, p, body) => body ? post(ON + p, body, { Authorization: 'Bearer ' + token }) : fetch(ON + p, { headers: { Authorization: 'Bearer ' + token } });
 const house = async (token, name) => (await (await as(token, '/api/family/house', { name })).json()).code;
@@ -45,10 +45,8 @@ before(async () => {
 });
 after(async () => { await Promise.all(running.filter(c => c.exitCode === null && !c.killed).map(stop)); fs.rmSync(tmp, { recursive: true, force: true }); });
 
-test('a new family needs the invite, a free name and a good code', async () => {
+test('anyone can start a family with a free name and a good code', async () => {
   const bad = async (...a) => { const r = await family(...a); assert.equal(r.status, 400); return (await r.json()).error; };
-  assert.match(await bad('Santos', 'long enough', { invite: 'wrong' }), /invite/);
-  assert.match(await bad('Santos', 'long enough', { invite: undefined }), /invite/);
   assert.match(await bad('Santos', 'abc'), /at least 6/);
   assert.match(await bad('Santos', '123456'), /too easy/);
   assert.match(await bad(' CRUZ! ', 'long enough'), /already uses/);
