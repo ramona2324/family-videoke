@@ -153,6 +153,11 @@ test('pasted YouTube links work without using a search', async () => {
   assert.match((await find(B, 'Video ccccccccccc')).error, /Your family/); // pasted links are never offered to others
 });
 
+test('a deleted house says it is gone, and a real one does not', async () => {
+  assert.equal((await (await fetch(ON + '/r/YYYYYY/api/house')).json()).gone, true);
+  assert.equal((await (await fetch(A + '/api/house')).json()).gone, undefined);
+});
+
 test('guessing codes gets blocked, without blocking other visitors', async () => {
   const guess = ip => fetch(ON + '/r/ZZZZZZ/api/library', { headers: { 'X-Forwarded-For': ip } });
   let last;

@@ -120,12 +120,29 @@
     try { sessionStorage.setItem('chosen', JSON.stringify({ code: h.code, name: h.name, screenOn: h.screenOn })); } catch (e) {}
     if (replace) swap('device'); else go('device');
   }
+  function dropHouse(code) { // a deleted house also leaves this device's list
+    var known = window.myHouses().some(function (h) { return h.code === code; });
+    window.forgetHouse(code);
+    if (chosen && chosen.code === code) {
+      chosen = null;
+      try { sessionStorage.removeItem('chosen'); } catch (e) {}
+      if (location.hash === '#device') swap('');
+    }
+    if (current === '') drawStart();
+    return known;
+  }
+  function checkHouses() { // only the videoke itself says "gone", so a site that is down never empties the list
+    window.myHouses().forEach(function (h) {
+      call('GET', '/r/' + h.code + '/api/house', null, function (status, r) { if (r.gone) dropHouse(h.code); });
+    });
+  }
   function find(code, error, done) {
     error.textContent = '';
     call('GET', '/r/' + code + '/api/house', null, function (status, r) {
       if (done) done();
       if (status === 200) choose({ code: code, name: r.name, screenOn: r.bigScreens > 0 });
-      else error.textContent = status === 404 ? 'No house has the code ' + code + '. Check it on the big screen.' : r.error || 'That didn’t work. Try again.';
+      else if (r.gone && dropHouse(code)) error.textContent = 'That house no longer exists, so it was removed from your list.';
+      else error.textContent = r.gone ? 'No house has the code ' + code + '. Check it on the big screen.' : r.error || 'That didn’t work. Try again.';
     });
   }
 
@@ -194,4 +211,5 @@
   }
   show();
   $('missing').textContent = missing;
+  checkHouses();
 })();

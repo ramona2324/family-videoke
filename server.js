@@ -292,7 +292,7 @@ async function onlineRequest(req, res, p, url) {
   const room = houses.get(code), rest = m[2] || '/';
   if (!room) { // slow down anyone guessing codes
     const ok = allow('miss ' + visitor(req), 100, 10 * MINUTE);
-    if (rest.startsWith('/api/')) return json(res, ok ? 404 : 429, { error: ok ? 'No house has that code.' : 'Too many tries. Wait 10 minutes.' });
+    if (rest.startsWith('/api/')) return json(res, ok ? 404 : 429, { error: ok ? 'No house has that code.' : 'Too many tries. Wait 10 minutes.', gone: ok });
     return sendPage(res, 'house.html', ok ? 404 : 429);
   }
   return roomRequest(req, res, room, rest, url);
