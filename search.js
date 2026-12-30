@@ -195,4 +195,4 @@ function picked(id) {
   return v ? v.title : null;
 }
 
-module.exports = { init, search, readLink, fromLink, picked, flush, status: () => ({ ready: !!key, used: data.day === pacific().day ? data.used : 0, daily: DAILY }) };
+module.exports = { init, search, readLink, fromLink, picked, flush, today: () => pacific().day, status: () => ({ ready: !!key, used: data.day === pacific().day ? data.used : 0, daily: DAILY }) };

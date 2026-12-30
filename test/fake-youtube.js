@@ -15,3 +15,8 @@ global.fetch = async url => {
   if (u.pathname === '/oembed') return reply({ title: 'Linked ' + new URL(u.searchParams.get('url')).searchParams.get('v'), author_name: 'Tester' });
   throw new Error('Tests should never ask for ' + url);
 };
+// Lets a test jump ahead in time: CLOCK names a file holding how many milliseconds to add.
+if (process.env.CLOCK) {
+  const Real = Date, now = () => Real.now() + Number(require('fs').readFileSync(process.env.CLOCK, 'utf8'));
+  global.Date = class extends Real { constructor(...a) { super(...(a.length ? a : [now()])); } static now() { return now(); } };
+}

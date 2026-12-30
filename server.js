@@ -218,7 +218,7 @@ async function roomRequest(req, res, room, p, url) {
       }
       return json(res, 200, await youtube.search(q.slice(0, 100), {
         more: url.searchParams.has('more'),
-        allow: () => !ONLINE || allow('search ' + group, FAMILY_SEARCHES, DAY),
+        allow: () => !ONLINE || allow('search ' + group + youtube.today(), FAMILY_SEARCHES, DAY),
         mine: !ONLINE || !!(f && MY_FAMILY && families.names.get(nameKey(MY_FAMILY)) === f),
       }));
     }

@@ -142,6 +142,21 @@ test('searches are remembered, shared and limited', async () => {
   assert.match((await find(C, 'c1')).error, /Today’s YouTube searches/); // the last 3 are kept for MY_FAMILY
 });
 
+test('a family’s searches start again at the time the page promises', async () => {
+  const clock = path.join(tmp, 'clock'), base = 'http://localhost:7488';
+  fs.writeFileSync(clock, '0');
+  await start(7488, ['--online'], { ...env, FAMILY_SEARCHES: '1', CLOCK: clock });
+  const { token } = await (await post(base + '/api/family', { name: 'Siargao', code: 'mano po lola' })).json();
+  const { code } = await (await post(base + '/api/family/house', { name: 'Lola' }, { Authorization: 'Bearer ' + token })).json();
+  assert.equal((await find(`${base}/r/${code}`, 'one')).songs.length, 1);
+  const { resetsAt } = await find(`${base}/r/${code}`, 'two');
+  assert.ok(resetsAt);
+  fs.writeFileSync(clock, String(resetsAt - Date.now() - 60000));
+  assert.ok((await find(`${base}/r/${code}`, 'two')).error);
+  fs.writeFileSync(clock, String(resetsAt - Date.now() + 1000));
+  assert.equal((await find(`${base}/r/${code}`, 'two')).songs.length, 1);
+});
+
 test('pasted YouTube links work without using a search', async () => {
   for (const l of ['https://www.youtube.com/watch?v=ccccccccccc&list=x', 'youtu.be/ccccccccccc?si=abc', 'https://m.youtube.com/shorts/ccccccccccc', 'Sing this! https://music.youtube.com/watch?v=ccccccccccc']) {
     const r = await find(B, encodeURIComponent(l)); // Reyes has no searches left
